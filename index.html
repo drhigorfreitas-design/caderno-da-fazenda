@@ -834,7 +834,7 @@ function detalhe(R,comExtra=true){
     ${ind('Taxa de desfrute',pct(R.desfrute),{f:'produção em @ ÷ estoque inicial em @'})}
     ${ind(f?'Saídas (vendas e passagem de fase)':'Taxa de vendas e abates',pct(R.taxaVendas),{f:'cabeças que saíram ÷ rebanho inicial',ref:nf(R.vendasCab)+' cab.'})}
     ${ind('Rebanho médio',nf(R.rebMed,0)+' cab.',{f:'média dos fechamentos mensais',ref:nf(R.uaMed,0)+' UA'})}
-    ${ind('Lotação',nf(R.uaHa,2)+' UA/ha',{f:'UA média ÷ área (1 UA = 450 kg)'+(R.soPropria?' · só áreas próprias, sem os arrendamentos':''),ref:nf(R.cabHa,2)+' cab/ha · média BR 0,6 · bench 1,5',st:ok(R.uaHa)?st(R.uaHa>=1.5):null})}
+    ${ind('Lotação',nf(R.uaHa,2)+' UA/ha',{f:'UA média ÷ área (1 UA = 450 kg)'+(R.soPropria?' · só áreas próprias, sem os arrendamentos':''),ref:nf(R.cabHa,2)+' cab/ha · média BR 0,97 (ABIEC 2025) · bench 1,5',st:ok(R.uaHa)?st(R.uaHa>=1.5):null})}
     ${ind('Mortalidade',pct(R.mortalidade,2),{f:'mortes ÷ rebanho médio',ref:nf(R.mortes)+' cab.'})}
   </div>
   <div class="panel"><h2>Custo</h2>
@@ -1282,7 +1282,7 @@ function indicesDe(fech,movs,A){
 const IND_LIN=[
  ['Cabeças',I=>nf(I.cab),'no último fechamento'],
  ['Matrizes',I=>nf(I.mat),'vacas comerciais + vacas P.O.'],
- ['Lotação',I=>ok(I.uaHa)?nf(I.uaHa,2)+' UA/ha':'—','UA ÷ área da parte · Brasil 0,6 · meta 1,5',I=>ok(I.uaHa)?(I.uaHa>=1.5?'ok':I.uaHa<0.6?'bad':null):null],
+ ['Lotação',I=>ok(I.uaHa)?nf(I.uaHa,2)+' UA/ha':'—','UA ÷ área da parte · Brasil 0,97 (ABIEC 2025) · meta 1,5',I=>ok(I.uaHa)?(I.uaHa>=1.5?'ok':I.uaHa<0.97?'bad':null):null],
  ['Nascimentos por matriz',I=>pct(I.natal,0),'nascidos ÷ matrizes, 12 meses · boa: 80% ou mais. A natalidade (nascidos ÷ prenhes, meta 95%) fica na estação de monta, aba Cria',I=>ok(I.natal)&&I.nasc?st(I.natal>=80):null],
  ['Desmame por matriz',I=>pct(I.desmMat,0),'desmamados ÷ matrizes · boa: 75% ou mais',I=>ok(I.desmMat)&&I.desm?st(I.desmMat>=75):null],
  ['Mortalidade geral',I=>pct(I.mortal,1),'mortes ÷ rebanho médio · ideal: até 2%',I=>ok(I.mortal)?st(I.mortal<=2):null],
@@ -2227,7 +2227,7 @@ const METAS=[
  ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,70,false,pct0,'',null,'Inttegra','%'],
  ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,50,true,pct0,'',null,'Inttegra','%'],
  ['pctVar','Custo variável no desembolso',R=>R.pctVar,60,true,pct0,'',null,'Inttegra','%'],
- ['uaHa','Lotação',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','média do Brasil 0,6',null,'Inttegra','UA/ha'],
+ ['uaHa','Lotação',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra','UA/ha'],
  ['resValReb','Resultado sobre o valor do rebanho',R=>R.resValReb,25,true,pct0,()=>'compare com a Selic: '+nf(selicAA(),2)+'%',null,'Inttegra','%'],
  ['desfrute','Desfrute ao ano',R=>R.desfrute*R.anual,null,true,pct0,'@ produzidas ÷ @ do rebanho no início',null,'','%'],
  ['natal','Nascimentos por matriz',(R,I)=>I.nasc?I.natal:NaN,80,true,pct0,'nascidos ÷ matrizes, últimos 12 meses (natalidade ÷ prenhes fica na estação de monta)',['total','cria'],'referência','%'],
