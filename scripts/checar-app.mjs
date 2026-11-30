@@ -119,6 +119,7 @@ const relatorio = await roda(async () => {
   const ini = document.querySelector("#v-painel")?.textContent || "";
   if (!/Lotação hoje/.test(ini)) out.vazias.push("Painel: não escreveu 'Lotação hoje'");
   if (!/Lotação média/.test(ini) || !/terra × Selic R\$/.test(ini)) out.vazias.push("Painel: faltou 'Lotação média' ou a linha terra × Selic");
+  if (!/Carne por hectare ao ano/.test(ini) || !/Pirâmide da pecuária brasileira/.test(ini) || !/Sua fazenda/.test(ini)) out.vazias.push("Painel: faltou carne/ha ou a pirâmide da ABIEC com a fazenda");
   // engorda: lote com formulação mostra a diária calculada e a simulação; o formulário tem os campos novos
   document.querySelector('[data-tab="engorda"]')?.click(); await w(400);
   const card = [...document.querySelectorAll("#v-engorda article.card")].find((c) => c.querySelector("h3")?.textContent === "garrotes");

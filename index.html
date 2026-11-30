@@ -711,7 +711,7 @@ function calc(per=UI.per,fase=null){
       L.forEach(l=>{ const I=indLote(l), c=+l.cab||0; E.cab+=c; E.res+=I.res*c; E.cap+=I.desBoi*c; E.sel+=I.desBoi*c*selicAte(I.dias); }); R.engAnt=E; } }
   if(J.ok){
     R.prodKg=fKg(J.ef,cats)-fKg(J.ei,cats)-R.comprasKg+R.vendasKg; R.prodArr=R.prodKg/kgA();
-    R.gmd=R.prodKg/R.rebMed/J.dias; R.arrHa=R.prodArr/A*R.anual;
+    R.gmd=R.prodKg/R.rebMed/J.dias; R.arrHa=R.prodArr/A*R.anual; R.carcHa=R.prodKg*.5/A*R.anual;
     R.desfrute=R.prodArr/(fKg(J.ei,cats)/kgA())*100; R.taxaVendas=R.vendasCab/fCab(J.ei,cats)*100;
     R.uaHa=R.uaMed/A; R.cabHa=R.rebMed/A; R.mortalidade=R.mortes/R.rebMed*100;
     R.desembCab=R.despesas/R.rebMed/J.meses; R.fixCab=R.fix/R.rebMed/J.meses; R.varCab=R.var/R.rebMed/J.meses;
@@ -728,7 +728,7 @@ function calc(per=UI.per,fase=null){
   }
   R.pctVar=R.var/R.despesas*100; R.pctInsPas=R.insPas/R.despesas*100;
   /* fazenda toda com pastos arrendados: os índices por hectare usam só as áreas próprias (o gado do arrendamento não está nos hectares da fazenda) */
-  if(!UI.ret&&arrs().length&&!UI.semArr&&!soPropria.ativo){ const P=soPropria(()=>calc(per,fase)); ['arrHa','uaHa','cabHa','resHa'].forEach(k=>R[k]=P[k]); R.soPropria=true; }
+  if(!UI.ret&&arrs().length&&!UI.semArr&&!soPropria.ativo){ const P=soPropria(()=>calc(per,fase)); ['arrHa','carcHa','uaHa','cabHa','resHa'].forEach(k=>R[k]=P[k]); R.soPropria=true; }
   return R;
 }
 /* roda uma conta só com as áreas próprias (retiros e Sede): tira o que é dos arrendamentos; transferência própria ↔ arrendamento vira saída/entrada */
@@ -743,6 +743,14 @@ function setStatus(){const s=$('#status'); if(!db){s.textContent='Sem conexão: 
 const PERS={safraAnt:'Safra anterior',safra:'Safra atual','12m':'12 meses'};
 const segPer=()=>`<div class="seg" role="group" aria-label="Período">${Object.entries(PERS).map(([k,v])=>`<button type="button" data-per="${k}" aria-pressed="${UI.per===k}">${v}</button>`).join('')}</div>`;
 const janelaTxt=J=>J.ok?`<p class="janela">${esc(J.nome)} · estoque inicial em ${mLabel(J.ei.mes)}, final em ${mLabel(J.ef.mes)} · ${J.meses} ${J.meses===1?'mês':'meses'}${J.meses<12?' (valores por ano são anualizados)':''}</p>${J.meses<6?'<p class="note neg">Período curto: com a seca e as águas, os índices por @ ainda oscilam muito. Compare safras fechadas.</p>':''}`:`<p class="janela">${esc(J.nome)} · faltam fechamentos mensais do rebanho neste período para calcular os índices de produção.</p>`;
+/* pirâmide de produtividade da ABIEC (Beef Report 2026, dados de 2025, p. 43, fonte Athenagro): kg de carcaça por hectare ao ano, média de cada nível */
+const ABIEC_PIR=[['Alta tecnologia',3,385.9],['Tecnologia crescente',6,216.5],['Média tecnologia',15,135.7],['Baixa tecnologia',76,43.2]], ABIEC_BR=77.3;
+function abiecNivel(v){ if(!ok(v)) return ''; const acima=ABIEC_PIR.filter(x=>v>=x[2]); if(!acima.length) return 'abaixo da média da Baixa tecnologia (43,2)';
+  const n=acima[0], i=ABIEC_PIR.indexOf(n); return i===0?'acima da média da Alta tecnologia (385,9), o topo':'entre a média da '+n[0]+' ('+nf(n[2],1)+') e a da '+ABIEC_PIR[i-1][0]+' ('+nf(ABIEC_PIR[i-1][2],1)+')'; }
+function abiecHTML(v){ const L=[...ABIEC_PIR.map(([n,p,k])=>({n:n+' · '+p+'% das fazendas',k})),{n:'Média do Brasil',k:ABIEC_BR,br:1}];
+  if(ok(v)&&v>0) L.push({n:'Sua fazenda',k:v,eu:1}); L.sort((a,b)=>b.k-a.k); const mx=Math.max(...L.map(x=>x.k));
+  return `<div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px">Pirâmide da pecuária brasileira (kg de carcaça/ha/ano, média de cada nível)</div>${L.map(x=>`<div class="meta-r"><div class="row-head small"><span${x.eu?' style="font-weight:700"':''}>${x.n}</span><span class="num"${x.eu?' style="font-weight:700"':''}>${nf(x.k,1)} kg</span></div><div class="bar"><i style="width:${Math.max(1,x.k/mx*100)}%;background:${x.eu?'var(--gold)':x.br?'var(--muted)':'var(--capim)'}"></i></div></div>`).join('')}
+    <p class="small muted" style="margin-top:6px">ABIEC, Beef Report 2026 (dados de 2025, Athenagro). Sua fazenda: produção em kg de peso vivo × 50% (carcaça) ÷ área${ok(v)?'':'. Aparece com dois fechamentos no período'}.</p></div>`; }
 const ind=(l,v,o={})=>`<div class="ind"><div style="min-width:0"><span class="t">${l}</span>${o.f?`<span class="f">${o.f}</span>`:''}</div><div class="ind-v"><span class="v num ${o.st==='ok'?'pos':o.st==='bad'?'neg':''}">${v}</span>${o.ref?`<span class="ref">${o.ref}</span>`:''}</div></div>`;
 const temEx=()=>[...S.fech,...S.movs,...S.desemb,...S.estacoes,...S.engorda,...S.insumos,...S.emovs,...S.form,...S.adapt].some(x=>x.exemplo)||S.config.exemplo;
 
@@ -830,6 +838,8 @@ function detalhe(R,comExtra=true){
   <div class="panel"><h2>Produção</h2>
     ${ind('Produção',nf(R.prodArr,0)+' @',{f:'estoque final − inicial − entradas + saídas',ref:nf(R.prodKg,0)+' kg PV'})}
     ${ind('Arrobas por hectare ao ano',nf(R.arrHa,2)+' @/ha',{f:'produção em @ ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'meta 25',st:ok(R.arrHa)?st(R.arrHa>=25):null})}
+    ${ind('Carne por hectare ao ano',nf(R.carcHa,1)+' kg carcaça/ha',{f:'produção em kg vivo × 50% ÷ área'+(R.soPropria?' · só áreas próprias':''),ref:ok(R.carcHa)?abiecNivel(R.carcHa)+' · média BR 77,3 (ABIEC 2025)':'média BR 77,3 · topo 385,9 (ABIEC 2025)',st:ok(R.carcHa)?st(R.carcHa>=ABIEC_BR):null})}
+    ${f?'':abiecHTML(R.carcHa)}
     ${ind('GMD global',nf(R.gmd,3)+' kg/dia',{f:'produção kg ÷ rebanho médio ÷ dias'})}
     ${ind('Taxa de desfrute',pct(R.desfrute),{f:'produção em @ ÷ estoque inicial em @'})}
     ${ind(f?'Saídas (vendas e passagem de fase)':'Taxa de vendas e abates',pct(R.taxaVendas),{f:'cabeças que saíram ÷ rebanho inicial',ref:nf(R.vendasCab)+' cab.'})}
