@@ -63,7 +63,7 @@ const relatorio = await roda(async () => {
   const hoje = new Date().toISOString().slice(0, 10), mes = hoje.slice(0, 7);
   const ant = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
   const add = (t, id, d) => (T[t] = T[t] || []).push({ id, owner: "u1", created_at: agora, dados: d });
-  T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400,
+  T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400, valorTerra: 35000,
     retiros: [{ id: "sh", nome: "Retiro A", donos: [], area: 70, areaFase: {} }, { id: "sf", nome: "Retiro B", donos: [], area: 70, areaFase: {} },
       { id: "a1", nome: "Parceiro 1", arr: true, precoCab: 45, dia: 5, donos: [], area: 0, areaFase: {} }, { id: "a2", nome: "Parceiro 2", arr: true, precoCab: 160, dia: 5, donos: [], area: 0, areaFase: {} }],
     sede: { nome: "Sede", area: 260, areaFase: {} },
@@ -114,6 +114,11 @@ const relatorio = await roda(async () => {
   document.querySelector('[data-ret=""]')?.click(); await w(300);
   document.querySelector('[data-tab="custos"]')?.click(); await w(400);
   const s = document.querySelector("#diaMes"); if (s) { s.value = s.options[0].value; s.dispatchEvent(new Event("change", { bubbles: true })); await w(400); } else out.vazias.push("quadro da diária não apareceu");
+  // lotação: "hoje" (último fechamento) e "média" (período); resultado/ha com a linha terra × Selic
+  document.querySelector('[data-tab="painel"]')?.click(); await w(400);
+  const ini = document.querySelector("#v-painel")?.textContent || "";
+  if (!/Lotação hoje/.test(ini)) out.vazias.push("Painel: não escreveu 'Lotação hoje'");
+  if (!/Lotação média/.test(ini) || !/terra × Selic R\$/.test(ini)) out.vazias.push("Painel: faltou 'Lotação média' ou a linha terra × Selic");
   // engorda: lote com formulação mostra a diária calculada e a simulação; o formulário tem os campos novos
   document.querySelector('[data-tab="engorda"]')?.click(); await w(400);
   const card = [...document.querySelectorAll("#v-engorda article.card")].find((c) => c.querySelector("h3")?.textContent === "garrotes");

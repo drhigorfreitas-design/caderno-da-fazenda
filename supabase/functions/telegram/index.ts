@@ -850,6 +850,35 @@ const topItens = (gastos: any[], n: number) => {
 };
 
 /* ---------- resumo semanal (GitHub Actions chama ?resumo=1 toda segunda) ---------- */
+// o que falta preencher no app (vai no resumo de segunda): fechamento do mês passado por parte,
+// lote de engorda aberto sem pesagem há mais de 30 dias ou com campos vazios, ingrediente sem preço do kg
+export function faltaPreencher(D: any, fechs: any[], eng: any[], ins: any[], hoje: string) {
+  const out: string[] = [], ini = String(D?.inicioRebanho || "");
+  const [y, m] = hoje.slice(0, 7).split("-").map(Number), mesAnt = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const mL = (s: string) => `${s.slice(5, 7)}/${s.slice(0, 4)}`;
+  for (const g of grupos(retirosDe(D))) {
+    if (g.arr) continue; // arrendamento: o fechamento já vem calculado
+    const fs = fechs.filter(g.f).filter((f) => f.mes && f.cats && (!ini || f.mes >= ini)), nome = esc(g.nome || "Fazenda");
+    if (!fs.length) out.push(`• ${nome}: nenhum fechamento ainda (cabeças e peso por categoria)`);
+    else { const ult = fs.map((f) => f.mes).sort().pop()!; if (ult < mesAnt) out.push(`• ${nome}: fechamento de ${mL(mesAnt)} pendente (último: ${mL(ult)})`); }
+  }
+  for (const l of eng.filter((x) => x && !x.dataSaida)) {
+    const nome = esc(l.nome || "lote sem nome"), vaz: string[] = [];
+    if (!(Number(l.cab) > 0)) vaz.push("cabeças");
+    if (!l.dataEntrada) vaz.push("data de entrada");
+    if (!(Number(l.pesoEntrada) > 0)) vaz.push("peso de entrada");
+    if (!(Number(l.aquisicao) > 0)) vaz.push("valor de entrada");
+    if (!l.sistema) vaz.push("sistema");
+    if (vaz.length) out.push(`• Lote "${nome}": falta ${vaz.join(", ")}`);
+    const u = (D?.pesagens || []).filter((p: any) => loteK(p.lote) === loteK(l.nome) && p.data <= hoje).sort((a: any, b: any) => (a.data < b.data ? -1 : 1)).pop();
+    const ref = u?.data || l.dataEntrada;
+    if (ref && dias(ref, hoje) > 30) out.push(`• Pesar o lote "${nome}": ${u ? `última pesagem há ${dias(ref, hoje)} dias` : `sem pesagem desde a entrada, há ${dias(ref, hoje)} dias`}`);
+  }
+  const semP = ins.filter((i) => i && i.tipo === "ingrediente" && !(Number(i.precoKg) > 0)).map((i) => esc(i.nome || ""));
+  if (semP.length) out.push(`• Preço do kg do ingrediente: ${semP.join(", ")} (Suplementação → Preço dos ingredientes)`);
+  return out;
+}
+
 export async function resumoSemanal(d: Deps) {
   const hoje = hojeMT(), dow = new Date(hoje + "T12:00:00Z").getUTCDay();
   if (dow !== 1) return "só às segundas";
@@ -879,10 +908,13 @@ export async function resumoSemanal(d: Deps) {
         (R ? `\n🐮 <b>Rebanho hoje:</b> ${nfBR(R.total)} cabeças` : ""));
     }
     if (!blocos.length) blocos.push("🐄 <b>Rebanho:</b> nenhum movimento lançado\n💸 <b>Custos:</b> nenhum custo lançado");
+    let falta: string[] = [];
+    try { falta = faltaPreencher(cfg?.dados || {}, fechs, await todos(d, "engorda", faz), await todos(d, "insumos", faz), hoje); } catch (e) { console.error("falta preencher", e); }
     const txt = `📊 <b>Resumo da semana</b> · ${dBR(ini).slice(0, 5)} a ${dBR(fim)}${fz?.nome ? "\n" + esc(fz.nome) : ""}\n\n` +
       blocos.join("\n\n") +
       `\n\n📊 <b>Total da fazenda:</b> custos ${brl(somaV(gastos))}${RT ? ` · ${nfBR(RT.total)} cabeças hoje` : ""}` +
       (RT ? `\n<i>Rebanho hoje = último fechamento do mês + movimentos lançados depois.</i>` : "") +
+      (falta.length ? `\n\n📝 <b>Falta preencher no app</b>\n${falta.join("\n")}\n<i>Sem esses dados, lotação, GMD e lucro por hectare não aparecem.</i>` : "") +
       `\n\nPergunte o que quiser, ex.: <i>quantas vacas eu tenho?</i>`;
     for (const chat of chats) { await d.tg("sendMessage", { chat_id: chat, text: txt, parse_mode: "HTML" }); n++; }
     try { await mandaBackup(d, faz, chats, fz?.nome || ""); } catch (e) { console.error("backup semanal", e); }

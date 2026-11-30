@@ -751,7 +751,7 @@ const FCOR={cria:'var(--f-cria)',recria:'var(--f-recria)',engorda:'var(--f-engor
 const CMP=[
  ['Rebanho médio',R=>nf(R.rebMed)+' cab.'],['UA média',R=>nf(R.uaMed)],['Participação no rebanho (UA)',R=>pct(R.fase?R.share:100,0)],
  ['Produção',R=>nf(R.prodArr)+' @'],['GMD',R=>nf(R.gmd,3)+' kg/dia'],['Taxa de desfrute',R=>pct(R.desfrute)],['Mortalidade',R=>pct(R.mortalidade,2)],
- ['Arrobas/ha/ano',R=>nf(R.arrHa,1)],['Lotação',R=>nf(R.uaHa,2)+' UA/ha'],
+ ['Arrobas/ha/ano',R=>nf(R.arrHa,1)],['Lotação média',R=>nf(R.uaHa,2)+' UA/ha'],
  ['Desembolso',R=>brl(R.despesas)],['Desembolso/cab/mês',R=>brl(R.desembCab,2)],['Desembolso/@ produzida',R=>brl(R.desembArr,2)],
  ['Receita',R=>brl(R.receita)],['Reposição',R=>brl(R.reposicao)],['Variação do rebanho',R=>brl(R.varReb)],
  ['Resultado',R=>brl(R.resFinal)],['Resultado/ha/ano',R=>brl(R.resHa)],['Margem sobre a venda',R=>pct(R.margem)]];
@@ -769,12 +769,12 @@ function renderPainel(){
   ${segPer()}${janelaTxt(J)}
   <div class="sec-title"><h2>Fazenda</h2><span class="small muted">todas as fases somadas</span></div>
   <div class="hero">
-    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=2150?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 2.150 (Inttegra 2020 pela @)</span></div>
+    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=2150?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 2.150 (Inttegra 2020 pela @)${valorTerra()>0?' · '+terraTxt():''}</span></div>
     <div class="kpi"><span class="l">Arrobas/ha/ano</span><span class="v ${RT.arrHa>=25?'pos':''}">${nf(RT.arrHa,1)} @</span><span class="s">meta 25 @/ha/ano</span></div>
     <div class="kpi"><span class="l">Desembolso</span><span class="v">${brl(RT.desembCab,2)}</span><span class="s">por cabeça ao mês</span></div>
     <div class="kpi"><span class="l">GMD global</span><span class="v">${nf(RT.gmd,3)} kg</span><span class="s">por cabeça ao dia</span></div>
     <div class="kpi"><span class="l">Rebanho médio</span><span class="v">${nf(RT.rebMed)} cab.</span><span class="s">${nf(RT.uaMed)} UA</span></div>
-    <div class="kpi"><span class="l">Lotação</span><span class="v">${nf(RT.uaHa,2)}</span><span class="s">UA/ha · bench 1,5</span></div>
+    <div class="kpi"><span class="l">Lotação média</span><span class="v">${nf(RT.uaHa,2)}</span><span class="s">UA/ha no período · bench 1,5</span></div>
     <div class="kpi"><span class="l">Resultado</span><span class="v ${RT.resFinal<0?'neg':''}">${brl(RT.resFinal)}</span><span class="s">caixa + variação do rebanho</span></div>
     <div class="kpi"><span class="l">Margem</span><span class="v ${RT.margem>=35?'pos':''}">${pct(RT.margem,0)}</span><span class="s">sobre a venda · meta 35%</span></div>
   </div>
@@ -834,7 +834,7 @@ function detalhe(R,comExtra=true){
     ${ind('Taxa de desfrute',pct(R.desfrute),{f:'produção em @ ÷ estoque inicial em @'})}
     ${ind(f?'Saídas (vendas e passagem de fase)':'Taxa de vendas e abates',pct(R.taxaVendas),{f:'cabeças que saíram ÷ rebanho inicial',ref:nf(R.vendasCab)+' cab.'})}
     ${ind('Rebanho médio',nf(R.rebMed,0)+' cab.',{f:'média dos fechamentos mensais',ref:nf(R.uaMed,0)+' UA'})}
-    ${ind('Lotação',nf(R.uaHa,2)+' UA/ha',{f:'UA média ÷ área (1 UA = 450 kg)'+(R.soPropria?' · só áreas próprias, sem os arrendamentos':''),ref:nf(R.cabHa,2)+' cab/ha · média BR 0,97 (ABIEC 2025) · bench 1,5',st:ok(R.uaHa)?st(R.uaHa>=1.5):null})}
+    ${ind('Lotação média do período',nf(R.uaHa,2)+' UA/ha',{f:'média das UA dos fechamentos do período ÷ área (1 UA = 450 kg)'+(R.soPropria?' · só áreas próprias, sem os arrendamentos':''),ref:nf(R.cabHa,2)+' cab/ha · média BR 0,97 (ABIEC 2025) · bench 1,5',st:ok(R.uaHa)?st(R.uaHa>=1.5):null})}
     ${ind('Mortalidade',pct(R.mortalidade,2),{f:'mortes ÷ rebanho médio',ref:nf(R.mortes)+' cab.'})}
   </div>
   <div class="panel"><h2>Custo</h2>
@@ -862,7 +862,7 @@ function detalhe(R,comExtra=true){
     ${ind('Variação do rebanho',brl(R.varReb),{f:'valor do estoque final − inicial, a preço de referência'})}
     ${f||!EST()?'':ind('Variação dos insumos',brl(R.varIns),{f:'estoque de insumos final − inicial'})}
     ${ind('<b>Resultado da operação</b>',brl(R.resFinal),{f:f?'caixa + variação do rebanho':'caixa + variação do rebanho + variação dos insumos',st:ok(R.resFinal)?st(R.resFinal>=0):null})}
-    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 2.150 · top R$ 3.450 (Inttegra 2020 corrigido pela @)',st:ok(R.resHa)?st(R.resHa>=2150):null})}
+    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 2.150 · top R$ 3.450 (Inttegra 2020 corrigido pela @)'+(valorTerra()>0?' · '+terraTxt()+': acima dela o gado paga o capital da terra':''),st:ok(R.resHa)?st(R.resHa>=2150):null})}
     ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 25% · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
     ${f?'':ind('Produção sobre o patrimônio',pct(R.prodPatr),{f:'@ produzidas × preço ÷ valor inicial do rebanho',ref:'alvo 15%',st:ok(R.prodPatr)?st(R.prodPatr>=15):null})}
     ${ind('Preço médio de venda',brl(R.precoArr,2)+'/@',{f:'@ de '+kgA()+' kg vivo, a mesma régua do custo da @ produzida',ref:brl(R.precoKg,2)+'/kg vivo'+(ok(R.precoFrig)?' · frigorífico '+brl(R.precoFrig,2)+'/@ de carcaça':'')})}
@@ -1135,6 +1135,7 @@ function renderAjustes(){
       <label class="fl">Área produtiva total (ha)<input id="cfg-area" name="area" type="number" step="0.1" min="0" value="${esc(c.area||'')}"></label>
       <label class="fl">Kg vivo por @<input id="cfg-kg" name="kgArroba" type="number" step="0.5" min="1" value="${esc(kgA())}"></label>
       <label class="fl">Custo de oportunidade do pasto próprio (R$ por cabeça/mês, entra na diária)<input id="cfg-pasto" name="custoPasto" type="number" step="0.01" min="0" value="${esc(custoPasto())}"><span class="small muted">${+BGI.spot>0?`Referência de arrendamento com a @ a ${brl(+BGI.spot,2)}: boi 15–20% = ${brl(BGI.spot*.15,2)} a ${brl(BGI.spot*.2,2)}; vaca parida 40% = ${brl(BGI.spot*.4,2)}. Hoje ${brl(custoPasto(),2)} = ${pct(custoPasto()/BGI.spot*100,1)} da @.`:''}</span></label>
+      <label class="fl">Valor da terra (R$ por hectare de pasto)<input id="cfg-terra" name="valorTerra" type="number" step="100" min="0" inputmode="numeric" value="${esc(S.config.valorTerra??'')}"><span class="small muted">Valor × Selic = quanto a terra renderia no banco por hectare ao ano. Aparece ao lado do resultado por hectare: acima dessa linha, o gado paga o capital da terra.${valorTerra()>0?' Hoje: '+brl(terraHa())+'/ha/ano.':''}</span></label>
       <label class="fl">Mês de início da safra<select id="cfg-mes" name="safraMes">${MES.map((m,i)=>`<option value="${i+1}" ${+c.safraMes===i+1?'selected':''}>${m}</option>`).join('')}</select></label>
       <label class="fl">Selic / custo de oportunidade (% a.a.)<input id="cfg-selic" name="selic" type="number" step="0.01" min="0" value="${esc(c.selic)}"></label>
       <label class="fl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="selicAuto" ${c.selicAuto!==false?'checked':''} style="width:auto"> Usar a Selic do Banco Central (atualiza sozinha; hoje ${nf(+SELIC.meta,2)}%). Desmarque para usar a taxa digitada acima.</label>
@@ -1282,7 +1283,7 @@ function indicesDe(fech,movs,A){
 const IND_LIN=[
  ['Cabeças',I=>nf(I.cab),'no último fechamento'],
  ['Matrizes',I=>nf(I.mat),'vacas comerciais + vacas P.O.'],
- ['Lotação',I=>ok(I.uaHa)?nf(I.uaHa,2)+' UA/ha':'—','UA ÷ área da parte · Brasil 0,97 (ABIEC 2025) · meta 1,5',I=>ok(I.uaHa)?(I.uaHa>=1.5?'ok':I.uaHa<0.97?'bad':null):null],
+ ['Lotação hoje',I=>ok(I.uaHa)?nf(I.uaHa,2)+' UA/ha':'—','UA do último fechamento ÷ área da parte · Brasil 0,97 (ABIEC 2025) · meta 1,5',I=>ok(I.uaHa)?(I.uaHa>=1.5?'ok':I.uaHa<0.97?'bad':null):null],
  ['Nascimentos por matriz',I=>pct(I.natal,0),'nascidos ÷ matrizes, 12 meses · boa: 80% ou mais. A natalidade (nascidos ÷ prenhes, meta 95%) fica na estação de monta, aba Cria',I=>ok(I.natal)&&I.nasc?st(I.natal>=80):null],
  ['Desmame por matriz',I=>pct(I.desmMat,0),'desmamados ÷ matrizes · boa: 75% ou mais',I=>ok(I.desmMat)&&I.desm?st(I.desmMat>=75):null],
  ['Mortalidade geral',I=>pct(I.mortal,1),'mortes ÷ rebanho médio · ideal: até 2%',I=>ok(I.mortal)?st(I.mortal<=2):null],
@@ -1972,6 +1973,8 @@ function porRetiroHTML(J){ if(UI.ret||!retiros().length) return '';
    Suplementação: entra o que foi para o COCHO no mês (fornecimentos × preço do kg, dividido pelos dias que cada fornecimento cobre),
    na fase do fornecimento. Nesse caso as compras de nutrição do mês não entram (senão contaria duas vezes: compra e consumo).
    Parte/mês sem fornecimento lançado: ficam as compras de nutrição, como antes. */
+const valorTerra=()=>+S.config.valorTerra||0, terraHa=()=>valorTerra()*selicAA()/100;
+const terraTxt=()=>valorTerra()>0?'terra × Selic '+brl(terraHa())+' ('+brl(valorTerra())+'/ha × '+nf(selicAA(),2)+'%)':'';
 const custoPasto=()=>S.config.custoPasto==null||S.config.custoPasto===''?50:+S.config.custoPasto||0;
 const diasMes=m=>+mEnd(m).slice(8,10);
 function diariaParte(p,mes){ const F=(RAW.fech||[]).filter(x=>(!retiros().length||daParte(p.id,x))&&fechOk(x)), M=retiros().length?movsDaParte(RAW.movs||[],p.id):(RAW.movs||[]);
@@ -2203,7 +2206,7 @@ function bandInfo(){
 function statRow(){
   const last=lastFech(), A=area(), cab=last?fCab(last):0, ua=last?fKg(last)/450:0;
   const c=(ic,v,l)=>`<div class="stat-c"><span class="ico">${svgI(ic)}</span><div><b>${v}</b><small>${l}</small></div></div>`;
-  return `<div class="statrow">${c('boi',last?nf(cab):'—','Cabeças hoje')}${c('ua',last?nf(ua):'—','UA hoje (450 kg)')}${c('pasto',(()=>{const lp=lastFechProprio(); return lp&&A?nf(fKg(lp)/450/A,2):'—';})(),'Lotação UA/ha')}${c('cal',last?mLabel(last.mes):'—','Último fechamento')}</div>`;
+  return `<div class="statrow">${c('boi',last?nf(cab):'—','Cabeças hoje')}${c('ua',last?nf(ua):'—','UA hoje (450 kg)')}${c('pasto',(()=>{const lp=lastFechProprio(); return lp&&A?nf(fKg(lp)/450/A,2):'—';})(),'Lotação hoje UA/ha')}${c('cal',last?mLabel(last.mes):'—','Último fechamento')}</div>`;
 }
 function donutFases(RT,RF){
   const R=54, C=2*Math.PI*R, J=RT.J; let off=0, segs='';
@@ -2227,7 +2230,7 @@ const METAS=[
  ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,70,false,pct0,'',null,'Inttegra','%'],
  ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,50,true,pct0,'',null,'Inttegra','%'],
  ['pctVar','Custo variável no desembolso',R=>R.pctVar,60,true,pct0,'',null,'Inttegra','%'],
- ['uaHa','Lotação',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra','UA/ha'],
+ ['uaHa','Lotação média',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra','UA/ha'],
  ['resValReb','Resultado sobre o valor do rebanho',R=>R.resValReb,25,true,pct0,()=>'compare com a Selic: '+nf(selicAA(),2)+'%',null,'Inttegra','%'],
  ['desfrute','Desfrute ao ano',R=>R.desfrute*R.anual,null,true,pct0,'@ produzidas ÷ @ do rebanho no início',null,'','%'],
  ['natal','Nascimentos por matriz',(R,I)=>I.nasc?I.natal:NaN,80,true,pct0,'nascidos ÷ matrizes, últimos 12 meses (natalidade ÷ prenhes fica na estação de monta)',['total','cria'],'referência','%'],
@@ -3244,7 +3247,7 @@ document.addEventListener('submit',async e=>{ e.preventDefault(); const f=e.targ
     const nmF=f.nome.value.trim()||FAZ, nmU=f.usuario.value.trim();
     /* com sócios, o nome de cada um fica no cadastro dele (o config é da fazenda, igual para todos) */
     if(FID){ try{ await sb.from('membros').update({nome:nmU||null}).eq('fazenda_id',FID).eq('user_id',UID); await sb.from('fazendas').update({nome:nmF}).eq('id',FID); carregaSocios(); }catch(e){} }
-    try{ await db.doc('config/geral').update({estoque:!!(f.estoque&&f.estoque.checked),nome:nmF,...(FID?{}:{usuario:nmU||'Dr. Higor'}),area:Number(f.area.value)||0,kgArroba:Number(f.kgArroba.value)||30,custoPasto:f.custoPasto&&f.custoPasto.value!==''?Number(f.custoPasto.value):50,safraMes:Number(f.safraMes.value)||7,selic:Number(f.selic.value)||0,selicAuto:!!(f.selicAuto&&f.selicAuto.checked),inicioRebanho:(f.inicioRebanho&&f.inicioRebanho.value)||"",precos,fases,areaFase,retiros:retirosN,sede:sedeN,exemplo:false}); toast('Ajustes salvos'); }catch(err){dbErr(err);} return; }
+    try{ await db.doc('config/geral').update({estoque:!!(f.estoque&&f.estoque.checked),nome:nmF,...(FID?{}:{usuario:nmU||'Dr. Higor'}),area:Number(f.area.value)||0,kgArroba:Number(f.kgArroba.value)||30,custoPasto:f.custoPasto&&f.custoPasto.value!==''?Number(f.custoPasto.value):50,valorTerra:f.valorTerra&&f.valorTerra.value!==''?Number(f.valorTerra.value):0,safraMes:Number(f.safraMes.value)||7,selic:Number(f.selic.value)||0,selicAuto:!!(f.selicAuto&&f.selicAuto.checked),inicioRebanho:(f.inicioRebanho&&f.inicioRebanho.value)||"",precos,fases,areaFase,retiros:retirosN,sede:sedeN,exemplo:false}); toast('Ajustes salvos'); }catch(err){dbErr(err);} return; }
   if(f.id==='frm'){ const btn=f.querySelector('[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
     try{ await submitForm(f); const fm=f.dataset.kind==='fechamento'&&f.mes?f.mes.value:''; /* fechamento: continua no mesmo mês para a próxima etapa da contagem */
       if(f.dataset.inline){DIRTY=false; UI.eo=fm?{mes:fm}:{}; document.activeElement?.blur(); render();} else closeSheet(); toast(fm?'Fechamento de '+mLabel(fm)+' salvo':f.dataset.edit?'Alterações salvas':'Registrado'); }catch(err){btn.disabled=false;btn.textContent=err?.dup?'Lançar mesmo assim':'Salvar';dbErr(err);} }
