@@ -769,7 +769,7 @@ function renderPainel(){
   ${segPer()}${janelaTxt(J)}
   <div class="sec-title"><h2>Fazenda</h2><span class="small muted">todas as fases somadas</span></div>
   <div class="hero">
-    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=1200?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 1.200</span></div>
+    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=2150?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 2.150 (Inttegra 2020 pela @)</span></div>
     <div class="kpi"><span class="l">Arrobas/ha/ano</span><span class="v ${RT.arrHa>=25?'pos':''}">${nf(RT.arrHa,1)} @</span><span class="s">meta 25 @/ha/ano</span></div>
     <div class="kpi"><span class="l">Desembolso</span><span class="v">${brl(RT.desembCab,2)}</span><span class="s">por cabeça ao mês</span></div>
     <div class="kpi"><span class="l">GMD global</span><span class="v">${nf(RT.gmd,3)} kg</span><span class="s">por cabeça ao dia</span></div>
@@ -862,7 +862,7 @@ function detalhe(R,comExtra=true){
     ${ind('Variação do rebanho',brl(R.varReb),{f:'valor do estoque final − inicial, a preço de referência'})}
     ${f||!EST()?'':ind('Variação dos insumos',brl(R.varIns),{f:'estoque de insumos final − inicial'})}
     ${ind('<b>Resultado da operação</b>',brl(R.resFinal),{f:f?'caixa + variação do rebanho':'caixa + variação do rebanho + variação dos insumos',st:ok(R.resFinal)?st(R.resFinal>=0):null})}
-    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 1.200',st:ok(R.resHa)?st(R.resHa>=1200):null})}
+    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 2.150 · top R$ 3.450 (Inttegra 2020 corrigido pela @)',st:ok(R.resHa)?st(R.resHa>=2150):null})}
     ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 25% · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
     ${f?'':ind('Produção sobre o patrimônio',pct(R.prodPatr),{f:'@ produzidas × preço ÷ valor inicial do rebanho',ref:'alvo 15%',st:ok(R.prodPatr)?st(R.prodPatr>=15):null})}
     ${ind('Preço médio de venda',brl(R.precoArr,2)+'/@',{f:'@ de '+kgA()+' kg vivo, a mesma régua do custo da @ produzida',ref:brl(R.precoKg,2)+'/kg vivo'+(ok(R.precoFrig)?' · frigorífico '+brl(R.precoFrig,2)+'/@ de carcaça':'')})}
@@ -2222,7 +2222,7 @@ const pct0=v=>pct(v,0);
 const METAS=[
  ['custoArr','Custo por @ produzida',R=>R.desembArr,null,false,v=>brl(v,2),'desembolso ÷ @ produzidas',null,'','R$/@'],
  ['arrHa','Arrobas por hectare ao ano',R=>R.arrHa,25,true,v=>nf(v,1)+' @','',null,'Inttegra','@/ha'],
- ['resHa','Resultado por hectare ao ano',R=>R.resHa,1200,true,v=>brl(v),'fazendas top passam de R$ 1.925',null,'Inttegra','R$/ha'],
+ ['resHa','Resultado por hectare ao ano',R=>R.resHa,2150,true,v=>brl(v),'fazendas top passam de R$ 3.450 (2020 corrigido pela @)',null,'Inttegra','R$/ha'],
  ['margem','Margem sobre a venda',R=>R.margem,35,true,pct0,'',null,'Inttegra','%'],
  ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,70,false,pct0,'',null,'Inttegra','%'],
  ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,50,true,pct0,'',null,'Inttegra','%'],
