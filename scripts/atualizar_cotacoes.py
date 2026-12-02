@@ -80,19 +80,51 @@ def futuros(html):
 
 def rot(a, m): return f"{ABREV[m-1]}/{str(a)[2:]}"
 
+# Boi gordo (BGI) e milho (CCM): direto da B3 (o Notícias Agrícolas bloqueia o GitHub com HTTP 403).
+# Preço = ajuste do pregão: depois das 18h (Brasília) a B3 já mostra o ajuste do dia; antes disso, o do pregão anterior.
+# Variação = sobre o ajuste guardado do pregão anterior, quando houver.
+B3 = "https://cotacao.b3.com.br/mds/api/v1/DerivativeQuotation/{}"
+def dia_util_antes(d):
+    d -= timedelta(days=1)
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return d
+
+def futuros_b3(codigo, anterior):
+    j = json.loads(baixar(B3.format(codigo)))
+    quando = datetime.strptime(j["Msg"]["dtTm"][:19], "%Y-%m-%d %H:%M:%S")  # horário de Brasília
+    # depois das 18h a B3 já mostra o ajuste do dia; antes disso, o do pregão anterior
+    data = (quando if quando.hour >= 18 and quando.weekday() < 5 else dia_util_antes(quando)).strftime("%Y-%m-%d")
+    velho = {x[0]: x for x in ((anterior or {}).get("v") or [])}
+    velho_data = (anterior or {}).get("data")
+    out = []
+    for s in j.get("Scty", []):
+        if s.get("mkt", {}).get("cd") != "FUT": continue
+        p = s.get("SctyQtn", {}).get("prvsDayAdjstmntPric"); venc = s.get("asset", {}).get("AsstSummry", {}).get("mtrtyCode", "")
+        if not p or len(venc) < 7: continue
+        a, m = int(venc[:4]), int(venc[5:7]); r = rot(a, m)
+        if r in velho and velho_data and velho_data < data and velho[r][1]: var = round((p / velho[r][1] - 1) * 100, 2)
+        elif r in velho and velho_data == data: var = velho[r][2]
+        else: var = 0.0
+        out.append((a, m, float(p), var))
+    return sorted(out), data
+
 def boi():
-    c, data = futuros(baixar(FONTES["boi"])); hoje = datetime.now(timezone(timedelta(hours=-3)))
-    ref = (hoje.year, hoje.month)
+    hoje = datetime.now(timezone(timedelta(hours=-3))); ref = (hoje.year, hoje.month)
+    ant = json.load(open(SAIDA, encoding="utf-8")).get("boi") if os.path.exists(SAIDA) else None
+    c, data = futuros_b3("BGI", ant)
     spot = next((p for a, m, p, v in c if (a, m) == ref), None)
     prox = [(a, m, p, v) for a, m, p, v in c if (a, m) > ref][:4]
     if len(prox) < 4 or not all(200 < p < 800 for _, _, p, _ in prox): raise ValueError("boi: contratos insuficientes ou fora da faixa")
-    return {"data": data, "spot": spot, "v": [[rot(a, m), p, v] for a, m, p, v in prox]}
+    if spot is None: spot = prox[0][2]
+    return {"data": data, "spot": spot, "v": [[rot(a, m), p, v] for a, m, p, v in prox], "fonte": "B3"}
 
 def milho():
-    c, data = futuros(baixar(FONTES["milho"])); hoje = datetime.now(timezone(timedelta(hours=-3)))
+    hoje = datetime.now(timezone(timedelta(hours=-3)))
+    ant = json.load(open(SAIDA, encoding="utf-8")).get("milho") if os.path.exists(SAIDA) else None
+    c, data = futuros_b3("CCM", ant)
     prox = [(a, m, p, v) for a, m, p, v in c if (a, m) >= (hoje.year, hoje.month)][:4]
     if len(prox) < 4 or not all(20 < p < 200 for _, _, p, _ in prox): raise ValueError("milho: contratos insuficientes ou fora da faixa")
-    return {"data": data, "v": [[rot(a, m), p, v] for a, m, p, v in prox]}
+    return {"data": data, "v": [[rot(a, m), p, v] for a, m, p, v in prox], "fonte": "B3"}
 
 def reposicao(chave):
     tabelas, texto = analisa(baixar(FONTES[chave]))

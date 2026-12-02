@@ -36,16 +36,30 @@ async function futuros(u) {
   }
   return [out.sort(cmp), dataPag(html) || agora.toISOString().slice(0, 10)];
 }
+// boi e milho: direto da B3 (mesma lógica do .py): ajuste do pregão anterior
+async function futurosB3(cod, ant) {
+  const r = await fetch("https://cotacao.b3.com.br/mds/api/v1/DerivativeQuotation/" + cod, { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!r.ok) throw new Error("HTTP " + r.status + " B3 " + cod); const j = await r.json();
+  const d = new Date(j.Msg.dtTm.slice(0, 10) + "T12:00:00Z"); // depois das 18h a B3 já mostra o ajuste do dia
+  if (!(+j.Msg.dtTm.slice(11, 13) >= 18 && ![0, 6].includes(d.getUTCDay()))) do d.setUTCDate(d.getUTCDate() - 1); while ([0, 6].includes(d.getUTCDay()));
+  const data = d.toISOString().slice(0, 10), velho = Object.fromEntries((ant?.v || []).map((x) => [x[0], x])), vd = ant?.data; const out = [];
+  for (const s of j.Scty || []) { if (s.mkt?.cd !== "FUT") continue; const p = s.SctyQtn?.prvsDayAdjstmntPric, venc = s.asset?.AsstSummry?.mtrtyCode || "";
+    if (!p || venc.length < 7) continue; const a = +venc.slice(0, 4), m = +venc.slice(5, 7), rr = rot(a, m);
+    const v = velho[rr] && vd && vd < data && velho[rr][1] ? Math.round((p / velho[rr][1] - 1) * 10000) / 100 : velho[rr] && vd === data ? velho[rr][2] : 0;
+    out.push([a, m, +p, v]); }
+  return [out.sort(cmp), data];
+}
 async function boi() {
-  const [c, data] = await futuros(F.boi); const spot = (c.find((x) => cmp(x, hoje) === 0) || [])[2] ?? null;
+  const [c, data] = await futurosB3("BGI", atual.boi); let spot = (c.find((x) => cmp(x, hoje) === 0) || [])[2] ?? null;
   const prox = c.filter((x) => cmp(x, hoje) > 0).slice(0, 4);
   if (prox.length < 4 || !prox.every((x) => x[2] > 200 && x[2] < 800)) throw new Error("boi: contratos insuficientes");
-  return { data, spot, v: prox.map((x) => [rot(x[0], x[1]), x[2], x[3]]) };
+  if (spot == null) spot = prox[0][2];
+  return { data, spot, v: prox.map((x) => [rot(x[0], x[1]), x[2], x[3]]), fonte: "B3" };
 }
 async function milho() {
-  const [c, data] = await futuros(F.milho); const prox = c.filter((x) => cmp(x, hoje) >= 0).slice(0, 4);
+  const [c, data] = await futurosB3("CCM", atual.milho); const prox = c.filter((x) => cmp(x, hoje) >= 0).slice(0, 4);
   if (prox.length < 4 || !prox.every((x) => x[2] > 20 && x[2] < 200)) throw new Error("milho: contratos insuficientes");
-  return { data, v: prox.map((x) => [rot(x[0], x[1]), x[2], x[3]]) };
+  return { data, v: prox.map((x) => [rot(x[0], x[1]), x[2], x[3]]), fonte: "B3" };
 }
 async function reposicao(ch) {
   const html = await baixar(F[ch]);

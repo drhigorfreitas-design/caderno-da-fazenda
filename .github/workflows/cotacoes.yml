@@ -1,8 +1,9 @@
 name: Atualizar cotações
 on:
   schedule:
-    - cron: "30 19 * * 1-5"
-    - cron: "30 22 * * 1-5"
+    # depois do ajuste da B3 (18h de Brasília)
+    - cron: "15 22 * * 1-5"
+    - cron: "30 23 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
