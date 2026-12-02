@@ -126,15 +126,28 @@ def milho():
     if len(prox) < 4 or not all(20 < p < 200 for _, _, p, _ in prox): raise ValueError("milho: contratos insuficientes ou fora da faixa")
     return {"data": data, "v": [[rot(a, m), p, v] for a, m, p, v in prox], "fonte": "B3"}
 
+# Reposição: direto da Scot Consultoria (dona da cotação; o Notícias Agrícolas só republicava e bloqueia o GitHub).
+# Na tabela de cada seção, as colunas são: boi magro/vaca, garrote/novilha, bezerro(a), desmama; cada uma com R$/cab, R$/kg e troca.
+SCOT = "https://www.scotconsultoria.com.br/cotacoes/reposicao/"
+SCOT_POS = {"magro": 0, "garrote": 1, "bezerro": 2, "desmama": 3, "f_vaca": 0, "f_novilha": 1, "f_bezerra": 2, "f_desmama": 3}
+_scot = {}
+def scot_texto():
+    if "t" not in _scot:
+        import html as H
+        h = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", baixar(SCOT))
+        _scot["t"] = " ".join(H.unescape(re.sub(r"<[^>]+>", " ", h)).split())
+    return _scot["t"]
+
 def reposicao(chave):
-    tabelas, texto = analisa(baixar(FONTES[chave]))
-    for t in tabelas:
-        for r in t:
-            if "MT" in [c.strip() for c in r]:
-                i = [c.strip() for c in r].index("MT"); cab = num(r[i + 1]) if len(r) > i + 1 else None
-                d = data_br(r[0]) or data_pagina(texto)
-                if cab and 1500 < cab < 12000 and d: return cab, d
-    raise ValueError(f"reposição {chave}: linha de MT não encontrada")
+    t = scot_texto()
+    secao = "FÊMEA NELORE" if chave.startswith("f_") else "MACHO NELORE"
+    m = re.search(secao + r"\s*-\s*(\d{2}/\d{2}/\d{4})(.*?)(?:MACHO|FÊMEA|$)", t, re.S)
+    if not m: raise ValueError(f"reposição {chave}: seção {secao} não encontrada na Scot")
+    linha = re.search(r"\bMT\s+((?:[\d.]+,\d+\s+){11}[\d.]+,\d+)", m.group(2))
+    if not linha: raise ValueError(f"reposição {chave}: linha de MT não encontrada na Scot")
+    cab = num(linha.group(1).split()[SCOT_POS[chave] * 3])
+    if not (cab and 1500 < cab < 12000): raise ValueError(f"reposição {chave}: valor fora da faixa ({cab})")
+    return cab, data_br(m.group(1))
 
 REPO = [("desmama", "Desmama", "8 meses", 195, 6.5), ("bezerro", "Bezerro", "12 meses", 240, 8), ("garrote", "Garrote", "18 meses", 300, 10), ("magro", "Boi magro", "", 375, 12.5)]
 # fêmea Nelore: os pesos de referência da Scot (desmama 180 kg 6@, bezerra 210 kg 7@, novilha 270 kg 9@, vaca boiadeira 330 kg 11@)
