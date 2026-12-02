@@ -43,8 +43,11 @@ class Tabelas(HTMLParser):
 
 def baixar(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        raise ValueError(f"HTTP {e.code} em {url.split('/')[-1]} (servidor {e.headers.get('server')})")
 
 def num(s):
     s = re.sub(r"[^\d,.\-]", "", s or "")
@@ -169,6 +172,9 @@ def main():
         atual["trocas"] = dict(sorted(hist.items())[-400:])
     except Exception as e: erros.append(f"trocas: {e}")
     atual["atualizado"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # guarda o motivo da última falha no próprio arquivo (o registro do GitHub só abre com login)
+    if erros: atual["erros"] = {"em": atual["atualizado"], "lista": [str(e)[:200] for e in erros]}
+    else: atual.pop("erros", None)
     json.dump(atual, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for e in erros: print("ERRO", e, file=sys.stderr)
     print("ok" if not erros else f"{len(erros)} erro(s)")
