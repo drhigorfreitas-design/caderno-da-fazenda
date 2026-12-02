@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-02T21:20:06Z",
+ "atualizado": "2026-12-02T21:24:49Z",
  "boi": {
   "data": "2026-12-02",
   "spot": 403.95,
@@ -62,7 +62,7 @@
     195,
     6.5,
     3604.95,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Bezerro",
@@ -70,7 +70,7 @@
     240,
     8,
     4430.92,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Garrote",
@@ -78,7 +78,7 @@
     300,
     10,
     4857.86,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Boi magro",
@@ -86,7 +86,7 @@
     375,
     12.5,
     5565.58,
-    "2026-12-02"
+    "2026-12-01"
    ]
   ]
  },
@@ -99,7 +99,7 @@
     180,
     6,
     2795.46,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Bezerra",
@@ -107,7 +107,7 @@
     210,
     7,
     3216.75,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Novilha",
@@ -115,7 +115,7 @@
     270,
     9,
     3814.99,
-    "2026-12-02"
+    "2026-12-01"
    ],
    [
     "Vaca boiadeira",
@@ -123,7 +123,7 @@
     330,
     11,
     4649.8,
-    "2026-12-02"
+    "2026-12-01"
    ]
   ]
  },
@@ -319,19 +319,6 @@
    2.017,
    1.306,
    37.3
-  ]
- },
- "erros": {
-  "em": "2026-12-02T21:20:06Z",
-  "lista": [
-   "desmama: HTTP 403 em macho-nelore-desmama-8-meses (servidor cloudflare)",
-   "bezerro: HTTP 403 em macho-nelore-bezerro-12-meses (servidor cloudflare)",
-   "garrote: HTTP 403 em macho-nelore-garrote-18-meses (servidor cloudflare)",
-   "magro: HTTP 403 em macho-nelore-boi-magro (servidor cloudflare)",
-   "f_desmama: HTTP 403 em femea-nelore-desmama-8-meses (servidor cloudflare)",
-   "f_bezerra: HTTP 403 em bezerra-nelore-femea-12-meses (servidor cloudflare)",
-   "f_novilha: HTTP 403 em femea-nelore-novilha-18-meses (servidor cloudflare)",
-   "f_vaca: HTTP 403 em femea-nelore-vaca-boiadeira (servidor cloudflare)"
   ]
  }
 }
