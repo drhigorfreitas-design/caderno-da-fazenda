@@ -62,6 +62,8 @@ const relatorio = await roda(async () => {
   const w = (ms) => new Promise((r) => setTimeout(r, ms)), T = window.__T, agora = new Date().toISOString();
   const hoje = new Date().toISOString().slice(0, 10), mes = hoje.slice(0, 7);
   const ant = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
+  // um mês a mais de fechamento: no início do mês o cocho de 10 dias atrás cai no mês anterior, que precisa estar dentro do período
+  const ant2 = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); return d.toISOString().slice(0, 7); })();
   const add = (t, id, d) => (T[t] = T[t] || []).push({ id, owner: "u1", created_at: agora, dados: d });
   T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400, valorTerra: 35000,
     retiros: [{ id: "sh", nome: "Retiro A", donos: [], area: 70, areaFase: {} }, { id: "sf", nome: "Retiro B", donos: [], area: 70, areaFase: {} },
@@ -72,7 +74,7 @@ const relatorio = await roda(async () => {
     lembretes: [], alertas: [], contas: [], notas: { [mes]: "anotação de teste" } } }];
   for (const [id, ret, cats] of [["", "", { matrizes: { cab: 100, peso: 450 }, bezerros: { cab: 60, peso: 120 }, m13_24: { cab: 50, peso: 300 }, po_vaca_cria: { cab: 20, peso: 480 }, leite_vaca: { cab: 15, peso: 400 }, leite_bezerro: { cab: 7, peso: 120 } }],
     ["sh_", "sh", { m13_24: { cab: 40, peso: 290 } }], ["sf_", "sf", { m25_36: { cab: 30, peso: 480 } }], ["a1_", "a1", { m13_24: { cab: 98, peso: 280 } }], ["a2_", "a2", { matrizes: { cab: 32, peso: 450 } }]])
-    for (const m of [ant, mes]) add("fechamentos", id + m, { mes: m, cats, ...(ret ? { retiro: ret } : {}) });
+    for (const m of [ant2, ant, mes]) add("fechamentos", id + m, { mes: m, cats, ...(ret ? { retiro: ret } : {}) });
   add("movimentos", "m1", { tipo: "nascimento", data: hoje, categoria: "bezerros", cab: 5, pesoMedio: 30 });
   add("movimentos", "m2", { tipo: "venda", data: hoje, categoria: "m25_36", cab: 10, pesoMedio: 550, modo: "carcaca", rend: 55, precoArroba: 300, valor: 30250, retiro: "sf" });
   add("movimentos", "m3", { tipo: "transfParte", data: ant + "-10", categoria: "m13_24", cab: 20, pesoMedio: 270, retiro: "", paraRet: "a1" });
@@ -120,6 +122,8 @@ const relatorio = await roda(async () => {
   if (!/Lotação hoje/.test(ini)) out.vazias.push("Painel: não escreveu 'Lotação hoje'");
   if (!/Lotação média/.test(ini) || !/terra × Selic R\$/.test(ini)) out.vazias.push("Painel: faltou 'Lotação média' ou a linha terra × Selic");
   if (!/Carne por hectare ao ano/.test(ini) || !/Pirâmide da pecuária brasileira/.test(ini) || !/Sua fazenda/.test(ini)) out.vazias.push("Painel: faltou carne/ha ou a pirâmide da ABIEC com a fazenda");
+  if (!/Fazenda × agricultura no MT/.test(ini) || !/Soja \+ milho safrinha/.test(ini) || !/(Faltam R\$|já rende R\$)/.test(ini)) out.vazias.push("Painel: faltou o quadro Fazenda × soja com a fazenda");
+  out.soja = (ini.match(/Fazenda × agricultura no MT[\s\S]{0,700}/) || [""])[0].replace(/\s+/g, " ");
   // engorda: lote com formulação mostra a diária calculada e a simulação; o formulário tem os campos novos
   document.querySelector('[data-tab="engorda"]')?.click(); await w(400);
   const card = [...document.querySelectorAll("#v-engorda article.card")].find((c) => c.querySelector("h3")?.textContent === "garrotes");
@@ -173,6 +177,7 @@ if (ruins.length) {
   console.error(`\n✗ checar-app: ${ruins.length} problema(s) — NÃO publique assim:\n  - ` + ruins.slice(0, 15).join("\n  - "));
   fim(1);
 } else {
+  if (process.env.MOSTRA_SOJA) console.log(relatorio.soja);
   console.log(`✓ checar-app: ${relatorio.vistas} telas abertas (todas as abas em 5 partes da fazenda), nenhum erro.`);
   fim(0);
 }

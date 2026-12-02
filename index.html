@@ -751,6 +751,14 @@ function abiecHTML(v){ const L=[...ABIEC_PIR.map(([n,p,k])=>({n:n+' · '+p+'% da
   if(ok(v)&&v>0) L.push({n:'Sua fazenda',k:v,eu:1}); L.sort((a,b)=>b.k-a.k); const mx=Math.max(...L.map(x=>x.k));
   return `<div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px">Pirâmide da pecuária brasileira (kg de carcaça/ha/ano, média de cada nível)</div>${L.map(x=>`<div class="meta-r"><div class="row-head small"><span${x.eu?' style="font-weight:700"':''}>${x.n}</span><span class="num"${x.eu?' style="font-weight:700"':''}>${nf(x.k,1)} kg</span></div><div class="bar"><i style="width:${Math.max(1,x.k/mx*100)}%;background:${x.eu?'var(--gold)':x.br?'var(--muted)':'var(--capim)'}"></i></div></div>`).join('')}
     <p class="small muted" style="margin-top:6px">ABIEC, Beef Report 2026 (dados de 2025, Athenagro). Sua fazenda: produção em kg de peso vivo × 50% (carcaça) ÷ área${ok(v)?'':'. Aparece com dois fechamentos no período'}.</p></div>`; }
+/* Fazenda × agricultura no MT: quanto a soja rende por hectare (IMEA, CPA/Senar-MT, Lajida = antes da terra e da depreciação).
+   Aluguel para soja: média IMEA 15,6 sacas/ha × saca a ~R$ 130 (praças do MT, out/2026). Atualizar a cada safra. */
+const SOJA_REF=[['Aluguel da terra para soja · 15,6 sc/ha × R$ 130',2028],['Soja 2024/25 (lucro)',1961],['Soja + milho safrinha 2025/26 (previsão)',1619],['Soja 2025/26 (previsão)',1103]], SOJA_META=1619;
+function sojaHTML(v){ const L=[...SOJA_REF.map(([n,k])=>({n,k})),{n:'Pecuária top (Inttegra, corrigido pela @)',k:3450,top:1}];
+  if(ok(v)) L.push({n:'Sua fazenda',k:v,eu:1}); L.sort((a,b)=>b.k-a.k); const mx=Math.max(...L.map(x=>x.k),1);
+  const falta=ok(v)?SOJA_META-v:null;
+  return `<div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px">Fazenda × agricultura no MT (R$ por hectare ao ano)</div>${L.map(x=>`<div class="meta-r"><div class="row-head small"><span${x.eu?' style="font-weight:700"':''}>${x.n}</span><span class="num"${x.eu?' style="font-weight:700"':''}>${brl(x.k)}</span></div><div class="bar"><i style="width:${Math.max(1,Math.max(0,x.k)/mx*100)}%;background:${x.eu?'var(--gold)':x.top?'var(--capim)':'var(--muted)'}"></i></div></div>`).join('')}
+    <p class="small muted" style="margin-top:6px">${ok(v)?(falta>0?`<b>Faltam ${brl(falta)}/ha</b> para empatar com soja + milho safrinha.`:`<b>A fazenda já rende ${brl(-falta)}/ha a mais</b> que soja + milho safrinha.`)+' ':'Sua fazenda aparece com dois fechamentos no período. '}Soja e milho: IMEA/Senar-MT (CPA), lucro antes do custo da terra, como o resultado da fazenda. Aluguel: média IMEA em sacas, saca a ~R$ 130 (out/2026).</p></div>`; }
 const ind=(l,v,o={})=>`<div class="ind"><div style="min-width:0"><span class="t">${l}</span>${o.f?`<span class="f">${o.f}</span>`:''}</div><div class="ind-v"><span class="v num ${o.st==='ok'?'pos':o.st==='bad'?'neg':''}">${v}</span>${o.ref?`<span class="ref">${o.ref}</span>`:''}</div></div>`;
 const temEx=()=>[...S.fech,...S.movs,...S.desemb,...S.estacoes,...S.engorda,...S.insumos,...S.emovs,...S.form,...S.adapt].some(x=>x.exemplo)||S.config.exemplo;
 
@@ -873,6 +881,7 @@ function detalhe(R,comExtra=true){
     ${f||!EST()?'':ind('Variação dos insumos',brl(R.varIns),{f:'estoque de insumos final − inicial'})}
     ${ind('<b>Resultado da operação</b>',brl(R.resFinal),{f:f?'caixa + variação do rebanho':'caixa + variação do rebanho + variação dos insumos',st:ok(R.resFinal)?st(R.resFinal>=0):null})}
     ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 2.150 · top R$ 3.450 (Inttegra 2020 corrigido pela @)'+(valorTerra()>0?' · '+terraTxt()+': acima dela o gado paga o capital da terra':''),st:ok(R.resHa)?st(R.resHa>=2150):null})}
+    ${f?'':sojaHTML(R.resHa)}
     ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 25% · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
     ${f?'':ind('Produção sobre o patrimônio',pct(R.prodPatr),{f:'@ produzidas × preço ÷ valor inicial do rebanho',ref:'alvo 15%',st:ok(R.prodPatr)?st(R.prodPatr>=15):null})}
     ${ind('Preço médio de venda',brl(R.precoArr,2)+'/@',{f:'@ de '+kgA()+' kg vivo, a mesma régua do custo da @ produzida',ref:brl(R.precoKg,2)+'/kg vivo'+(ok(R.precoFrig)?' · frigorífico '+brl(R.precoFrig,2)+'/@ de carcaça':'')})}
