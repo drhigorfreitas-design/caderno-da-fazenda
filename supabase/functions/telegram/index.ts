@@ -231,6 +231,7 @@ export type Deps = {
   busca?: (url: string) => Promise<Response>; // fetch (troca nos testes) // foto da nota guardada no Storage
   zip?: (arquivos: Record<string, Uint8Array>) => Uint8Array; // junta as fotos num .zip
   cotacao?: () => Promise<{ data: string; spot: number } | null>; // arroba do boi gordo (cotacoes.json do app)
+  cotJson?: () => Promise<any>; // cotacoes.json inteiro (para avisar quando parar de atualizar)
   db: any; // cliente supabase com a chave de serviço
   admin?: { // contas do login (chave de administrador; só a função usa)
     ver: (id: string) => Promise<any | null>;
@@ -1402,6 +1403,31 @@ async function pegaMercado(d: Deps) {
   if (json.imea && json.cepea) MERC_CACHE = { at: Date.now(), json };
   return json;
 }
+/* ---------- cotações do app paradas (robô do GitHub falhou): avisa os sócios uma vez por dia enquanto durar ---------- */
+export const uteisEntre = (a: string, b: string) => { let n = 0; for (let x = somaDias(a, 1); x <= b; x = somaDias(x, 1)) { const w = new Date(x + "T12:00:00Z").getUTCDay(); if (w && w < 6) n++; } return n; };
+export function cotAtrasadas(j: any, hoje: string) {
+  const mx = (a: any[]) => (a || []).reduce((m: string, x: any[]) => (x[5] > m ? x[5] : m), "");
+  const L: [string, string, number][] = [["Boi gordo B3", j?.boi?.data, 2], ["Milho B3", j?.milho?.data, 2], ["Reposição (bezerro, boi magro)", mx(j?.reposicao?.v), 3], ["Reposição de fêmeas", mx(j?.reposicao_femea?.v), 3], ["Dólar", j?.dolar?.data, 2], ["Selic", j?.selic?.data, 3]];
+  return L.filter(([, dt, lim]) => !okData(dt) || uteisEntre(dt, hoje) > lim).map(([n, dt]) => ({ n, d: okData(dt) ? dt : "" }));
+}
+export async function cotacoesAtraso(d: Deps) {
+  if (!d.cotJson) return "cotações: sem leitura";
+  const hoje = hojeMT(), w = new Date(hoje + "T12:00:00Z").getUTCDay();
+  let j: any = null; try { j = await d.cotJson(); } catch (_) { j = null; }
+  const atr = j ? cotAtrasadas(j, hoje) : [{ n: "Arquivo de cotações do app", d: "" }];
+  const erros: string[] = Array.isArray(j?.erros?.lista) && okData(String(j.erros.em || "").slice(0, 10)) && dias(String(j.erros.em).slice(0, 10), hoje) <= 1 ? j.erros.lista : [];
+  if (!atr.length || !w || w === 6) return atr.length ? "cotações atrasadas (fim de semana, sem aviso)" : "cotações em dia";
+  const marca = -(960000000 + dias("2020-01-01", hoje));
+  const { error: ja } = await d.db.from("telegram_updates").insert({ update_id: marca });
+  if (ja) return "cotações atrasadas: já avisado hoje";
+  const t = `⚠️ <b>Cotações do app atrasadas</b>\n` + atr.map((x) => `• ${esc(x.n)}: ${x.d ? "última de " + dBR(x.d) + ` (${uteisEntre(x.d, hoje)} dias úteis)` : "não consegui ler"}`).join("\n") +
+    (erros.length ? `\n\n<i>Motivo (robô do GitHub): ${esc(erros.slice(0, 3).join("; ").slice(0, 300))}</i>` : "") +
+    `\n\nAté corrigir, não decida por esses preços no app. Peça ao Claude para atualizar.`;
+  const { data: contas } = await d.db.from("telegram_contas").select("chat_id").neq("papel", "cocho");
+  let n = 0;
+  for (const c of contas || []) { await d.tg("sendMessage", { chat_id: c.chat_id, text: t, parse_mode: "HTML" }); n++; }
+  return `cotações atrasadas: avisado em ${n} conversa(s)`;
+}
 export async function mercadoDiario(d: Deps) {
   const m = await pegaMercado(d);
   if (!m.imea?.data) return "boi do dia: IMEA não respondeu";
@@ -2235,6 +2261,7 @@ if (typeof Deno !== "undefined") {
     const b = (await r.json())?.boi;
     return b?.spot > 0 && b?.data ? { data: String(b.data), spot: Number(b.spot) } : null;
   };
+  const cotJson = async () => { const r = await fetch("https://raw.githubusercontent.com/drhigorfreitas-design/caderno-da-fazenda/main/cotacoes.json", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); };
   // planilha Excel: valores { $: n } viram número com formato de reais
   const planilha = (abas: Aba[]) => {
     const wb = XLSX.utils.book_new();
@@ -2338,7 +2365,7 @@ function evaluatePixel(s){var t=s.B08+s.B04,ok=s.dataMask===1&&t>0&&${RUIM}.inde
     const textos = await Promise.all(nomes.map((n) => fetch(INPE + n, { signal: AbortSignal.timeout(20000) }).then((x) => (x.ok ? x.text() : "")).catch(() => "")));
     return textos.flatMap(lerFocos);
   };
-  const deps: Deps = { token, tg, baixa, le, pensa, db, guarda, link, usuario, transcreve, envia, cotacao, planilha, baixaNota, zip, admin, verde, focos, chuva };
+  const deps: Deps = { token, tg, baixa, le, pensa, db, guarda, link, usuario, transcreve, envia, cotacao, cotJson, planilha, baixaNota, zip, admin, verde, focos, chuva };
   const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 
   Deno.serve(async (req) => {
@@ -2439,7 +2466,7 @@ function evaluatePixel(s){var t=s.B08+s.B04,ok=s.dataMask===1&&t>0&&${RUIM}.inde
       try { mensal = await relatorioMensal(deps); } catch (e) { console.error("relatório mensal", e); mensal = "erro no relatório mensal"; }
       // o verde do pasto vai junto; se o satélite falhar, os lembretes já saíram
       let txtVerde = "";
-      try { const av = await avisosDiarios(deps); try { txtVerde = await verdeDiario(deps); } catch (e) { console.error("verde", e); txtVerde = "erro no verde"; } let txtChuva = ""; try { txtChuva = await chuvaDiaria(deps); } catch (e) { console.error("chuva", e); txtChuva = "erro na chuva"; } let txtImea = ""; try { txtImea = await imeaSemanal(deps); } catch (e) { console.error("imea", e); txtImea = "erro no imea"; } try { txtImea += " · " + await mercadoDiario(deps); } catch (e) { console.error("boi do dia", e); txtImea += " · erro no boi do dia"; } return new Response(`${av} · ${mensal} · ${txtVerde} · ${txtChuva} · ${txtImea}`); } catch (e) { console.error("avisos", e); return new Response("erro", { status: 500 }); }
+      try { const av = await avisosDiarios(deps); try { txtVerde = await verdeDiario(deps); } catch (e) { console.error("verde", e); txtVerde = "erro no verde"; } let txtChuva = ""; try { txtChuva = await chuvaDiaria(deps); } catch (e) { console.error("chuva", e); txtChuva = "erro na chuva"; } let txtImea = ""; try { txtImea = await imeaSemanal(deps); } catch (e) { console.error("imea", e); txtImea = "erro no imea"; } try { txtImea += " · " + await mercadoDiario(deps); } catch (e) { console.error("boi do dia", e); txtImea += " · erro no boi do dia"; } try { txtImea += " · " + await cotacoesAtraso(deps); } catch (e) { console.error("cotações", e); txtImea += " · erro no aviso de cotações"; } return new Response(`${av} · ${mensal} · ${txtVerde} · ${txtChuva} · ${txtImea}`); } catch (e) { console.error("avisos", e); return new Response("erro", { status: 500 }); }
     }
     if (req.method !== "POST" || req.headers.get("x-telegram-bot-api-secret-token") !== segredo) return new Response("ok");
     try { await trata(deps, await req.json()); } catch (e) { console.error("falha", e); }

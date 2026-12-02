@@ -2295,6 +2295,7 @@ function lotesPesar(){ const h=today(), P=S.config.pesagens||[], vistos=new Set(
     if(!u||days(u.data,h)>60) out.push({lote:m.lote,ret:m.retiro||'',u}); });
   return out.slice(0,3); }
 function hojeItens(){ const h=today(), am=addD(h,1), A=[], last=lastFech();
+  if(COT_ATR.length) A.push({ic:'alerta',cls:'warn',t:'Cotações atrasadas: não decida por esses preços',s:COT_ATR.map(x=>x.n+(x.d?' de '+dBR(x.d):' sem data')).join(' · ')+' · o robô não conseguiu atualizar'});
   contasAbertas().filter(c=>c.venc<=am).forEach(c=>A.push({ic:'caixa',cls:c.venc<=h?'warn':'',t:esc(c.descricao)+' · '+brl(+c.valor,2),s:(c.venc<h?'conta vencida em '+dBR(c.venc):c.venc===h?'conta vence hoje':'conta vence amanhã')+retTxt(c),btn:`<button class="btn" type="button" data-pagar="${esc(c.id)}">Paguei</button>`}));
   cochoAtrasado().forEach(({m,fim})=>{ const p=S.insumos.find(i=>i.id===m.insumoId); A.push({ic:'alerta',cls:'warn',t:'Cocho sem lançamento: '+esc(m.lote||FN[m.fase]||'lote'),s:esc(p?p.nome:'Suplemento')+' · o último fornecimento acabou em '+dBR(fim),attr:'data-tab="suplementacao"'}); });
   (S.config.lembretes||[]).filter(x=>x.data===h||(!x.enviado&&x.data<h)).sort((a,b)=>a.data<b.data?-1:1).forEach(x=>A.push({ic:'cal',cls:x.data<h?'warn':'',t:esc(x.texto),s:x.data<h?'lembrete atrasado, era para '+dBR(x.data):'lembrete de hoje',attr:'data-tab="notas"'}));
@@ -2696,8 +2697,15 @@ async function carregaCot(){
     if(j.trocas&&typeof j.trocas==='object'&&Object.keys(j.trocas).length>=Object.keys(TRC).length){ TRC=j.trocas; mudou=true; }
     if(j.dolar&&+j.dolar.v>0&&j.dolar.data>=DOL.data){ DOL=j.dolar; mudou=true; }
     if(j.selic&&+j.selic.meta>0&&j.selic.mensal&&j.selic.data>=SELIC.data){ SELIC=j.selic; mudou=true; }
-    if(mudou){ COT_AUTO=true; if(UI.tab==='inicio'||UI.tab==='painel') render(); } }catch(e){}
+    const atr=cotAtraso(j), mudouAtr=JSON.stringify(atr)!==JSON.stringify(COT_ATR); COT_ATR=atr;
+    if(mudou||mudouAtr){ COT_AUTO=true; if(UI.tab==='inicio'||UI.tab==='painel') render(); } }catch(e){}
 }
+/* cotação parada: dias úteis (seg–sex) desde a data da cotação; acima do limite o Início avisa em vermelho (o robô avisa no Telegram) */
+let COT_ATR=[];
+const uteisDesde=d=>{ let n=0; for(let x=addD(d,1); x<=today(); x=addD(x,1)){ const w=new Date(x+'T12:00:00').getDay(); if(w&&w<6) n++; } return n; };
+function cotAtraso(j){ const mx=a=>(a||[]).reduce((m,x)=>x[5]>m?x[5]:m,'');
+  const L=[['Boi gordo B3',j.boi&&j.boi.data,2],['Milho B3',j.milho&&j.milho.data,2],['Reposição (bezerro, boi magro)',mx(j.reposicao&&j.reposicao.v),3],['Reposição de fêmeas',mx(j.reposicao_femea&&j.reposicao_femea.v),3],['Dólar',j.dolar&&j.dolar.data,2]];
+  return L.filter(([,d,lim])=>!d||uteisDesde(d)>lim).map(([n,d])=>({n,d:d||''})); }
 /* ---------- mapa: contornos em config.dados.contornos {parte:[[lat,lng],...]} ---------- */
 const MAPA={map:null,grupo:null,edGrupo:null,vdGrupo:null,vd:null,ed:null,ret:null};
 const MAP_COR={sh:'#ffd23f',sf:'#5ad8ff',sede:'#ff8a5c'}, MAP_INI=[-16.26,-56.64];
