@@ -4,7 +4,11 @@ on:
     # depois do ajuste da B3 (18h de Brasília)
     - cron: "15 22 * * 1-5"
     - cron: "30 23 * * 1-5"
+    # reservas, caso o GitHub pule um horário (23h07 e 7h37 de Brasília)
+    - cron: "7 2 * * 2-6"
+    - cron: "37 10 * * 2-6"
   workflow_dispatch:
+concurrency: cotacoes
 permissions:
   contents: write
 jobs:
