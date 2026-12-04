@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-04T11:35:43Z",
+ "atualizado": "2026-12-04T13:42:01Z",
  "boi": {
   "data": "2026-12-03",
   "spot": 401.35,
@@ -330,6 +330,15 @@
    1.959,
    1.308,
    41.37
+  ]
+ },
+ "erros": {
+  "em": "2026-12-04T13:42:01Z",
+  "lista": [
+   "desmama: HTTP 403 em  (servidor LiteSpeed)",
+   "bezerro: HTTP 403 em  (servidor LiteSpeed)",
+   "garrote: HTTP 403 em  (servidor LiteSpeed)",
+   "magro: HTTP 403 em  (servidor LiteSpeed)"
   ]
  }
 }
