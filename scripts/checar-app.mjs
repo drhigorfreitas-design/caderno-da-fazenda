@@ -66,15 +66,16 @@ const relatorio = await roda(async () => {
   const ant2 = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); return d.toISOString().slice(0, 7); })();
   const add = (t, id, d) => (T[t] = T[t] || []).push({ id, owner: "u1", created_at: agora, dados: d });
   T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400, valorTerra: 35000,
-    retiros: [{ id: "sh", nome: "Retiro A", donos: [], area: 70, areaFase: {} }, { id: "sf", nome: "Retiro B", donos: [], area: 70, areaFase: {} },
+    retiros: [{ id: "sh", nome: "Retiro A", donos: [], area: 70, areaFase: {} }, { id: "sf", nome: "Retiro B", donos: [], area: 70, areaFase: {} }, { id: "rc", nome: "Retiro C", donos: [], area: 10, areaFase: {} },
       { id: "a1", nome: "Parceiro 1", arr: true, precoCab: 45, dia: 5, donos: [], area: 0, areaFase: {} }, { id: "a2", nome: "Parceiro 2", arr: true, precoCab: 160, dia: 5, donos: [], area: 0, areaFase: {} }],
     sede: { nome: "Sede", area: 260, areaFase: {} },
     pesagens: [{ id: "p1", lote: "garrotes", data: ant + "-01", peso: 250, cab: 50 }, { id: "p2", lote: "garrotes", data: hoje, peso: 280, cab: 50 },
       { id: "p3", lote: "recria a", retiro: "sh", data: ant + "-02", peso: 280, cab: 40 }, { id: "p4", lote: "recria a", retiro: "sh", data: hoje, peso: 300, cab: 40 }],
     lembretes: [], alertas: [], contas: [], notas: { [mes]: "anotação de teste" } } }];
   for (const [id, ret, cats] of [["", "", { matrizes: { cab: 100, peso: 450 }, bezerros: { cab: 60, peso: 120 }, m13_24: { cab: 50, peso: 300 }, po_vaca_cria: { cab: 20, peso: 480 }, leite_vaca: { cab: 15, peso: 400 }, leite_bezerro: { cab: 7, peso: 120 } }],
-    ["sh_", "sh", { m13_24: { cab: 40, peso: 290 } }], ["sf_", "sf", { m25_36: { cab: 30, peso: 480 } }], ["a1_", "a1", { m13_24: { cab: 98, peso: 280 } }], ["a2_", "a2", { matrizes: { cab: 32, peso: 450 } }]])
-    for (const m of [ant2, ant, mes]) if (!(ret === "sf" && m === ant2)) add("fechamentos", id + m, { mes: m, cats, ...(ret ? { retiro: ret } : {}) }); // Retiro B sem o 1º mês: fechamento incompleto
+    ["sh_", "sh", { m13_24: { cab: 40, peso: 290 } }],
+    ["rc_", "rc", {}], ["sf_", "sf", { m25_36: { cab: 30, peso: 480 } }], ["a1_", "a1", { m13_24: { cab: 98, peso: 280 } }], ["a2_", "a2", { matrizes: { cab: 32, peso: 450 } }]])
+    for (const m of [ant2, ant, mes]) if (!(ret === "sf" && m === ant2) && !(ret === "rc" && m !== ant2)) add("fechamentos", id + m, { mes: m, cats, ...(ret ? { retiro: ret } : {}) }); // Retiro B sem o 1º mês: fechamento incompleto
   add("movimentos", "m1", { tipo: "nascimento", data: hoje, categoria: "bezerros", cab: 5, pesoMedio: 30 });
   add("movimentos", "m2", { tipo: "venda", data: hoje, categoria: "m25_36", cab: 10, pesoMedio: 550, modo: "carcaca", rend: 55, precoArroba: 300, valor: 30250, retiro: "sf" });
   add("movimentos", "m3", { tipo: "transfParte", data: ant + "-10", categoria: "m13_24", cab: 20, pesoMedio: 270, retiro: "", paraRet: "a1" });
@@ -127,6 +128,7 @@ const relatorio = await roda(async () => {
   // fechamento incompleto: o mês sem uma parte fica marcado (com o nome dela) e fora das contas de período
   { document.querySelector('[data-tab="rebanho"]')?.click(); await w(400);
     if (!/falta Retiro B/.test(document.querySelector("#v-rebanho")?.textContent || "")) out.vazias.push("Rebanho: a lista de fechamentos não mostrou 'falta Retiro B'");
+    if (/falta Retiro C|sem Retiro C|Retiro C e /.test(document.querySelector("#v-rebanho")?.textContent || "")) out.vazias.push("Rebanho: cobrou fechamento do Retiro C, que está zerado (fechamento com 0 cabeças)");
     document.querySelector('[data-tab="painel"]')?.click(); await w(300); document.querySelector('#v-painel [data-per="12m"]')?.click(); await w(400);
     const pn = document.querySelector("#v-painel")?.textContent || "";
     if (!/Fechamento incompleto: [^ ]+ sem Retiro B/.test(pn)) out.vazias.push("Painel: faltou o aviso de fechamento incompleto do Retiro B");

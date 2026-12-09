@@ -595,12 +595,15 @@ const retNome=id=>ehRet(id)?retiros().find(r=>r.id===id).nome:sedeCfg().nome;
 const daParte=(id,x)=>id===SEDE?!ehRet(x.retiro):x.retiro===id;
 /* mês incompleto na fazenda toda: falta o fechamento de uma parte que devia estar lá. Ele fica fora das contas de período
    (GMD, produção, lotação média, resultado), senão o gado da parte que faltou vira "produção" no mês seguinte.
-   Sede e retiros contam desde o 1º inventário (Ajustes); um arrendamento, do 1º fechamento dele até um fechamento com 0 cabeças. */
+   Sede e retiros contam desde o 1º inventário (Ajustes); um arrendamento, desde o 1º fechamento dele.
+   Parte com fechamento zerado deixa de ser cobrada até entrar gado nela (compra, nascimento ou transferência para ela). */
 function faltaFech(por){ const out={}; if(!retiros().length) return out;
   const pk=f=>ehRet(f.retiro)?f.retiro:SEDE, ms=Object.keys(por).sort(), ini=S.config.inicioRebanho||ms[0]||'';
   const tem=(id,m)=>(por[m]||[]).find(f=>pk(f)===id), add=(m,id)=>(out[m]=out[m]||[]).push(retNome(id));
-  partes().filter(r=>!r.arr).forEach(r=>ms.forEach(m=>{ if(m>=ini&&!tem(r.id,m)) add(m,r.id); }));
-  arrs().forEach(r=>{ let ativo=false; ms.forEach(m=>{ const f=tem(r.id,m); if(f) ativo=fCab(f)>0; else if(ativo&&m>=ini) add(m,r.id); }); });
+  const comArr=Object.values(por).some(fs=>fs.some(f=>ehArr(f.retiro)));
+  const entra=(id,m0,m)=>(RAW.movs||[]).some(x=>+x.cab>0&&x.data&&ym(x.data)>m0&&ym(x.data)<=m&&(x.tipo===TP?destinoTP(x)===id:(x.tipo==='compra'||x.tipo==='nascimento')&&daParte(id,x)));
+  partes().filter(r=>!r.arr||comArr).forEach(r=>{ let ativo=!r.arr;
+    ms.forEach((m,k)=>{ const f=tem(r.id,m); if(f){ ativo=fCab(f)>0; return; } if(entra(r.id,k?ms[k-1]:'',m)) ativo=true; if(ativo&&m>=ini) add(m,r.id); }); });
   return out; }
 const fechConta=f=>fechOk(f)&&!f._falta;
 const faltaTxt=f=>f._falta.join(', ').replace(/, ([^,]*)$/,' e $1');
