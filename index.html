@@ -46,6 +46,8 @@ body{color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
 .band-txt{min-width:0;position:relative;z-index:1}
 .band h1{font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.015em;margin:0;color:var(--gold-ink)}
 .band-sub{margin:4px 0 0;font-size:13px;color:rgb(36 26 5 / .78)}
+.band-lema{margin:6px 0 0;font-size:14px;font-style:italic;font-weight:600;color:var(--gold-ink)}
+.band.slim .band-lema{display:none}
 .band-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .bbtn{border:0;background:#fff;color:#241a05;font:700 13px var(--body);padding:10px 16px;border-radius:12px;cursor:pointer;box-shadow:0 2px 8px rgb(60 40 0 / .16)}
 .band-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;position:relative;z-index:1;flex:none}
@@ -455,7 +457,7 @@ label.fl textarea{font:16px/1.55 var(--body);color:var(--ink);background:var(--b
 
 <div class="wrap"><div class="frame"><div class="main">
   <header class="band" id="band">
-    <div class="band-txt"><h1 id="welcome">Bem-vindo de volta!</h1><p class="band-sub" id="bandSub"></p>
+    <div class="band-txt"><h1 id="welcome">Bem-vindo de volta!</h1><p class="band-sub" id="bandSub"></p><p class="band-lema" id="bandLema" hidden>“Sonhos precisam ter estratégia, planejamento, processos e time.”</p>
       <div class="band-btns"><button class="bbtn" type="button" data-go="rebanho:fechamento">Fazer fechamento</button><button class="bbtn" type="button" data-go="custos:desembolso">Lançar custo</button></div></div>
     <div class="band-right"><span class="chip" id="status">Conectando…</span><div class="ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8c0-2 1-3 3-3M20 8c0-2-1-3-3-3M6 8h12l-1 7a5 5 0 0 1-10 0z"/><path d="M10 13h.01M14 13h.01M10 17h4"/></svg></div></div>
   </header>
@@ -2235,7 +2237,7 @@ function bandInfo(){
   const last=lastFech(), A=area(), cab=last?fCab(last):0, ua=last?fKg(last)/450:0, painel=UI.tab==='inicio'||UI.tab==='painel';
   document.body.dataset.tab=UI.tab; $('#band').classList.toggle('slim',!painel);
   const rt=retAtual(), nomeVista=fazNome()+(rt?' · '+(rt.id===SEDE?'':rt.arr?'Arrendamento ':'Retiro ')+rt.nome:arrs().length?(UI.semArr?' – sem arrendamentos':' + arrendamentos'):'');
-  $('#welcome').textContent=painel?saudacao():nomeVista;
+  $('#welcome').textContent=painel?saudacao():nomeVista; $('#bandLema').hidden=UI.tab!=='inicio';
   $('#bandSub').innerHTML='<b>'+esc(nomeVista)+'</b>'+(last?' · '+nf(cab)+' cab. em '+nf(ua)+' UA'+(A?' em '+nf(A)+' ha':''):' · comece pelo fechamento do rebanho');
   const nm=meuNome()||'Sócio'; $('#who').innerHTML=`<span class="av">${esc(nm.replace(/^(dr|dra)\.?\s+/i,'').charAt(0).toUpperCase()||'F')}</span><div><b>${esc(nm)}</b><small>${esc(fazNome())}</small></div><button class="out" type="button" data-logout>Sair</button>`;
 }

@@ -125,6 +125,11 @@ const relatorio = await roda(async () => {
   if (!/Carne por hectare ao ano/.test(ini) || !/Pirâmide da pecuária brasileira/.test(ini) || !/Sua fazenda/.test(ini)) out.vazias.push("Painel: faltou carne/ha ou a pirâmide da ABIEC com a fazenda");
   if (!/Fazenda × agricultura no MT/.test(ini) || !/Soja \+ milho safrinha/.test(ini) || !/(Faltam R\$|já rende R\$)/.test(ini)) out.vazias.push("Painel: faltou o quadro Fazenda × soja com a fazenda");
   out.soja = (ini.match(/Fazenda × agricultura no MT[\s\S]{0,700}/) || [""])[0].replace(/\s+/g, " ");
+  // frase dos sócios: no topo da tela Início, e só nela
+  document.querySelector('[data-tab="inicio"]')?.click(); await w(400);
+  { const lema = document.querySelector("#bandLema"); if (!lema || lema.hidden || !/Sonhos precisam ter estratégia, planejamento, processos e time/.test(lema.textContent)) out.vazias.push("Início: a frase do topo não apareceu"); }
+  document.querySelector('[data-tab="painel"]')?.click(); await w(300);
+  if (!document.querySelector("#bandLema")?.hidden) out.vazias.push("Painel: a frase do topo apareceu fora do Início");
   // fechamento incompleto: o mês sem uma parte fica marcado (com o nome dela) e fora das contas de período
   { document.querySelector('[data-tab="rebanho"]')?.click(); await w(400);
     if (!/falta Retiro B/.test(document.querySelector("#v-rebanho")?.textContent || "")) out.vazias.push("Rebanho: a lista de fechamentos não mostrou 'falta Retiro B'");

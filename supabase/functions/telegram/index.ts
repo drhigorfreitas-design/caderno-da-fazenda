@@ -1379,6 +1379,8 @@ const MUN_PADRAO = ["Poconé", "Nossa Senhora do Livramento"];
 const REGIOES = ["Centro-Sul", "Médio-Norte", "Nordeste", "Noroeste", "Norte", "Oeste", "Sudeste"];
 const pctV = (v: any) => (Number.isFinite(+v) ? `${+v >= 0 ? "+" : ""}${(+v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : "");
 const r2 = brl;
+/* frase dos sócios no topo da mensagem diária do boi (pedido de 09/12/2026) */
+export const LEMA = "“Sonhos precisam ter estratégia, planejamento, processos e time.”";
 export function mercadoTexto(m: any, muns: string[]) {
   const L: any[] = m.imea?.linhas || [], de = (n: string) => L.find((x) => x.loc === n), C = m.cepea;
   const bv = (x: any) => `<b>${r2(x.bv)}</b> (${pctV(x.bvx)})`;
@@ -1387,7 +1389,7 @@ export function mercadoTexto(m: any, muns: string[]) {
   const ms = muns.map(de).filter((x) => x && x.bv), mt = de("Mato Grosso");
   const regs = REGIOES.map(de).filter((x) => x && x.bv).sort((a: any, b: any) => b.bv - a.bv);
   const ref = ms[0] || de("Centro-Sul") || mt;
-  let t = `🐂 <b>Boi gordo hoje</b>${m.imea?.data ? ` · IMEA de ${dBR(m.imea.data)}` : ""}\n`;
+  let t = `<i>${LEMA}</i>\n\n🐂 <b>Boi gordo hoje</b>${m.imea?.data ? ` · IMEA de ${dBR(m.imea.data)}` : ""}\n`;
   if (ms.length) t += `\n<b>Seus municípios</b>\n${ms.map((x) => linhaLoc(x)).join("\n")}\n`;
   if (mt) t += `\n<b>Média de Mato Grosso</b>\n${linhaLoc(mt, "Mato Grosso")}\n`;
   if (regs.length) t += `\n<b>Boi à vista por região</b>\n${regs.map((x: any) => `• ${esc(x.loc)}: ${r2(x.bv)} (${pctV(x.bvx)})`).join("\n")}\n`;
