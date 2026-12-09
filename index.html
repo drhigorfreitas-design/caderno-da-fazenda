@@ -542,8 +542,8 @@ const GRUPOS=[['nutricao','Nutrição','var'],['sanidade','Sanidade','var'],['re
  ['mao','Mão de obra permanente','fix'],['manutencao','Manutenção da fazenda','fix'],['maquinas','Parque de máquinas','fix'],['administracao','Administração','fix'],['impostos','Taxas e impostos','fix'],['arrendamento','Arrendamento / custo da terra','fix'],['outros','Outros','fix']];
 const GN=Object.fromEntries(GRUPOS.map(g=>[g[0],g[1]])); const GVAR=new Set(GRUPOS.filter(g=>g[2]==='var').map(g=>g[0]));
 const INS_PAS=new Set(['nutricao','sanidade','reproducao','pastagem']);
-/* % sobre o desembolso das fazendas mais rentáveis (Benchmarking Inttegra 2020/21) */
-const REF_TOP=[['Insumos do rebanho (nutrição, sanidade, reprodução)',['nutricao','sanidade','reproducao'],42.2],['Mão de obra permanente',['mao'],15.2],['Manutenção da fazenda',['manutencao'],12.7],['Pastagem',['pastagem'],10.3],['Parque de máquinas',['maquinas'],10.1],['Administração',['administracao'],5.3],['Taxas e impostos',['impostos'],3.4],['Arrendamento / custo da terra',['arrendamento'],null],['Outros',['outros'],0.8]];
+/* % sobre o desembolso das fazendas mais rentáveis (Benchmarking Inttegra safra 2025/26, ciclo completo, top 30% rentáveis: perfil do desembolso em R$/@) */
+const REF_TOP=[['Insumos do rebanho (nutrição, sanidade, reprodução)',['nutricao','sanidade','reproducao'],45.1],['Mão de obra permanente',['mao'],14.6],['Manutenção da fazenda',['manutencao'],10.3],['Pastagem',['pastagem'],10.3],['Parque de máquinas',['maquinas'],10.3],['Administração',['administracao'],5.5],['Taxas e impostos',['impostos'],3.3],['Arrendamento / custo da terra',['arrendamento'],null],['Outros',['outros'],0.6]];
 const TIPOS_MOV={nascimento:'Nascimento',compra:'Compra',venda:'Venda',morte:'Morte',transferencia:'Mudança de categoria',transfParte:'Transferência de gado'};
 const tipoMov=x=>x.interno?(x.interno==='saida'?'Transferência (saída)':'Transferência (entrada)'):TIPOS_MOV[x.tipo]||x.tipo;
 /* venda: frigorífico paga a @ de carcaça (15 kg) = peso vivo × rendimento ÷ 15; vivo usa a @ de peso vivo do app (kgA); por cabeça só o preço da cabeça.
@@ -773,7 +773,7 @@ function abiecHTML(v){ const L=[...ABIEC_PIR.map(([n,p,k])=>({n:n+' · '+p+'% da
 /* Fazenda × agricultura no MT: quanto a soja rende por hectare (IMEA, CPA/Senar-MT, Lajida = antes da terra e da depreciação).
    Aluguel para soja: média IMEA 15,6 sacas/ha × saca a ~R$ 130 (praças do MT, out/2026). Atualizar a cada safra. */
 const SOJA_REF=[['Aluguel da terra para soja · 15,6 sc/ha × R$ 130',2028],['Soja 2024/25 (lucro)',1961],['Soja + milho safrinha 2025/26 (previsão)',1619],['Soja 2025/26 (previsão)',1103]], SOJA_META=1619;
-function sojaHTML(v){ const L=[...SOJA_REF.map(([n,k])=>({n,k})),{n:'Pecuária top (Inttegra, corrigido pela @)',k:3450,top:1}];
+function sojaHTML(v){ const L=[...SOJA_REF.map(([n,k])=>({n,k})),{n:'Pecuária top rentáveis (Inttegra 25/26, ciclo completo)',k:1525,top:1}];
   if(ok(v)) L.push({n:'Sua fazenda',k:v,eu:1}); L.sort((a,b)=>b.k-a.k); const mx=Math.max(...L.map(x=>x.k),1);
   const falta=ok(v)?SOJA_META-v:null;
   return `<div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px">Fazenda × agricultura no MT (R$ por hectare ao ano)</div>${L.map(x=>`<div class="meta-r"><div class="row-head small"><span${x.eu?' style="font-weight:700"':''}>${x.n}</span><span class="num"${x.eu?' style="font-weight:700"':''}>${brl(x.k)}</span></div><div class="bar"><i style="width:${Math.max(1,Math.max(0,x.k)/mx*100)}%;background:${x.eu?'var(--gold)':x.top?'var(--capim)':'var(--muted)'}"></i></div></div>`).join('')}
@@ -804,8 +804,8 @@ function renderPainel(){
   ${segPer()}${janelaTxt(J)}
   <div class="sec-title"><h2>Fazenda</h2><span class="small muted">todas as fases somadas</span></div>
   <div class="hero">
-    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=2150?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 2.150 (Inttegra 2020 pela @)${valorTerra()>0?' · '+terraTxt():''}</span></div>
-    <div class="kpi"><span class="l">Arrobas/ha/ano</span><span class="v ${RT.arrHa>=25?'pos':''}">${nf(RT.arrHa,1)} @</span><span class="s">meta 25 @/ha/ano</span></div>
+    <div class="kpi"><span class="l">Resultado/ha/ano</span><span class="v ${RT.resHa>=1525?'pos':RT.resHa<0?'neg':''}">${brl(RT.resHa)}</span><span class="s">alvo acima de R$ 1.525 (Inttegra 25/26 ciclo completo)${valorTerra()>0?' · '+terraTxt():''}</span></div>
+    <div class="kpi"><span class="l">Arrobas/ha/ano</span><span class="v ${RT.arrHa>=14.3?'pos':''}">${nf(RT.arrHa,1)} @</span><span class="s">meta 14,3 @/ha/ano (Inttegra 25/26 ciclo completo)</span></div>
     <div class="kpi"><span class="l">Desembolso</span><span class="v">${brl(RT.desembCab,2)}</span><span class="s">por cabeça ao mês</span></div>
     <div class="kpi"><span class="l">GMD global</span><span class="v">${nf(RT.gmd,3)} kg</span><span class="s">por cabeça ao dia</span></div>
     <div class="kpi"><span class="l">Rebanho médio</span><span class="v">${nf(RT.rebMed)} cab.</span><span class="s">${nf(RT.uaMed)} UA</span></div>
@@ -864,7 +864,7 @@ function detalhe(R,comExtra=true){
     ${cats.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Categoria</th><th>Cab.</th><th>Peso kg</th><th>@</th></tr></thead><tbody>${cats.map(([k,n])=>`<tr><td>${n}</td><td>${nf(cabOf(last,k))}</td><td>${nf(pesoOf(last,k))}</td><td>${nf(cabOf(last,k)*pesoOf(last,k)/kgA())}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhum animal desta fase no último fechamento.</p>'}</div>`:''}
   <div class="panel"><h2>Produção</h2>
     ${ind('Produção',nf(R.prodArr,0)+' @',{f:'estoque final − inicial − entradas + saídas',ref:nf(R.prodKg,0)+' kg PV'})}
-    ${ind('Arrobas por hectare ao ano',nf(R.arrHa,2)+' @/ha',{f:'produção em @ ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'meta 25',st:ok(R.arrHa)?st(R.arrHa>=25):null})}
+    ${ind('Arrobas por hectare ao ano',nf(R.arrHa,2)+' @/ha',{f:'produção em @ ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'meta 14,3 · top 19,7 (Inttegra 25/26 ciclo completo)',st:ok(R.arrHa)?st(R.arrHa>=14.3):null})}
     ${ind('Carne por hectare ao ano',nf(R.carcHa,1)+' kg carcaça/ha',{f:'produção em kg vivo × 50% ÷ área'+(R.soPropria?' · só áreas próprias':''),ref:ok(R.carcHa)?abiecNivel(R.carcHa)+' · média BR 77,3 (ABIEC 2025)':'média BR 77,3 · topo 385,9 (ABIEC 2025)',st:ok(R.carcHa)?st(R.carcHa>=ABIEC_BR):null})}
     ${f?'':abiecHTML(R.carcHa)}
     ${ind('GMD global',nf(R.gmd,3)+' kg/dia',{f:'produção kg ÷ rebanho médio ÷ dias'})}
@@ -876,7 +876,7 @@ function detalhe(R,comExtra=true){
   </div>
   <div class="panel"><h2>Custo</h2>
     ${ind('Desembolso',brl(R.despesas),{ref:f?brl(R.direto)+' direto · '+brl(R.rateio)+' de rateio':(R.invest?brl(R.invest)+' em investimento':'')})}
-    ${ind('Desembolso por cabeça ao mês',brl(R.desembCab,2),{f:'desembolso ÷ rebanho médio ÷ meses',ref:'média do benchmark acima de R$ 50'})}
+    ${ind('Desembolso por cabeça ao mês',brl(R.desembCab,2),{f:'desembolso ÷ rebanho médio ÷ meses',ref:'top rentáveis R$ 102 · média R$ 127 (Inttegra 25/26 ciclo completo)'})}
     ${ind('Custo variável',brl(R.varCab,2)+'/cab/mês',{f:'nutrição, sanidade e reprodução',ref:pct(R.pctVar,0)+' do total · meta 60%',st:ok(R.pctVar)?st(R.pctVar>=60):null})}
     ${ind('Custo fixo',brl(R.fixCab,2)+'/cab/mês',{f:'mão de obra, manutenção, máquinas, administração…',ref:pct(100-R.pctVar,0)+' do total · meta 40%'})}
     ${ind('Insumos + pastagem',pct(R.pctInsPas,0),{f:'parte do desembolso que vai para produzir',ref:'meta acima de 50%',st:ok(R.pctInsPas)?st(R.pctInsPas>50):null})}
@@ -899,7 +899,7 @@ function detalhe(R,comExtra=true){
     ${ind('Variação do rebanho',brl(R.varReb),{f:'valor do estoque final − inicial, a preço de referência'})}
     ${f||!EST()?'':ind('Variação dos insumos',brl(R.varIns),{f:'estoque de insumos final − inicial'})}
     ${ind('<b>Resultado da operação</b>',brl(R.resFinal),{f:f?'caixa + variação do rebanho':'caixa + variação do rebanho + variação dos insumos',st:ok(R.resFinal)?st(R.resFinal>=0):null})}
-    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 2.150 · top R$ 3.450 (Inttegra 2020 corrigido pela @)'+(valorTerra()>0?' · '+terraTxt()+': acima dela o gado paga o capital da terra':''),st:ok(R.resHa)?st(R.resHa>=2150):null})}
+    ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 1.525 · top R$ 1.709 (Inttegra 25/26 ciclo completo)'+(valorTerra()>0?' · '+terraTxt()+': acima dela o gado paga o capital da terra':''),st:ok(R.resHa)?st(R.resHa>=1525):null})}
     ${f?'':sojaHTML(R.resHa)}
     ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 25% · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
     ${f?'':ind('Produção sobre o patrimônio',pct(R.prodPatr),{f:'@ produzidas × preço ÷ valor inicial do rebanho',ref:'alvo 15%',st:ok(R.prodPatr)?st(R.prodPatr>=15):null})}
@@ -2130,7 +2130,7 @@ function renderFin(){
   <div class="hero">
     ${kp('Gasto total',brl(tot),de.length+' lançamentos')}
     ${kp('Por mês',brl(tot/meses),'média do período')}
-    ${kp('Por cabeça',brl(R.desembCab,2),'ao mês · bench. acima de R$ 50')}
+    ${kp('Por cabeça',brl(R.desembCab,2),'ao mês · top rentáveis R$ 102 (Inttegra 25/26)')}
     ${kp('Por @ produzida',brl(R.desembArr,2),nf(R.prodArr)+' @ produzidas')}
   </div>
 
@@ -2262,14 +2262,14 @@ const pct0=v=>pct(v,0);
 /* [chave, nome, valor(R calc, I índices 12 meses), referência, maior é melhor, formato, explicação, só nestas visões, nome da referência, unidade] */
 const METAS=[
  ['custoArr','Custo por @ produzida',R=>R.desembArr,null,false,v=>brl(v,2),'desembolso ÷ @ produzidas',null,'','R$/@'],
- ['arrHa','Arrobas por hectare ao ano',R=>R.arrHa,25,true,v=>nf(v,1)+' @','',null,'Inttegra','@/ha'],
- ['resHa','Resultado por hectare ao ano',R=>R.resHa,2150,true,v=>brl(v),'fazendas top passam de R$ 3.450 (2020 corrigido pela @)',null,'Inttegra','R$/ha'],
- ['margem','Margem sobre a venda',R=>R.margem,35,true,pct0,'',null,'Inttegra','%'],
- ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,70,false,pct0,'',null,'Inttegra','%'],
- ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,50,true,pct0,'',null,'Inttegra','%'],
- ['pctVar','Custo variável no desembolso',R=>R.pctVar,60,true,pct0,'',null,'Inttegra','%'],
- ['uaHa','Lotação média',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra','UA/ha'],
- ['resValReb','Resultado sobre o valor do rebanho',R=>R.resValReb,25,true,pct0,()=>'compare com a Selic: '+nf(selicAA(),2)+'%',null,'Inttegra','%'],
+ ['arrHa','Arrobas por hectare ao ano',R=>R.arrHa,14.3,true,v=>nf(v,1)+' @','top rentáveis do ciclo completo; os 30% melhores em produção fazem 19,7 @',null,'Inttegra 25/26','@/ha'],
+ ['resHa','Resultado por hectare ao ano',R=>R.resHa,1525,true,v=>brl(v),'top rentáveis do ciclo completo; média dos clientes R$ 640, melhores índices R$ 1.709',null,'Inttegra 25/26','R$/ha'],
+ ['margem','Margem sobre a venda',R=>R.margem,38,true,pct0,'média dos clientes 17%',null,'Inttegra 25/26','%'],
+ ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,62,false,pct0,'média dos clientes 83%; acima de 70% a conta aperta',null,'Inttegra 25/26','%'],
+ ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,55,true,pct0,'',null,'Inttegra 25/26','%'],
+ ['pctVar','Custo variável no desembolso',R=>R.pctVar,60,true,pct0,'',null,'Inttegra 25/26','%'],
+ ['uaHa','Lotação média',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','top rentáveis 1,51 no pasto (Inttegra 25/26) · média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra 25/26','UA/ha'],
+ ['resValReb','Resultado sobre o valor do rebanho',R=>R.resValReb,22,true,pct0,()=>'compare com a Selic: '+nf(selicAA(),2)+'%',null,'Inttegra 25/26','%'],
  ['desfrute','Desfrute ao ano',R=>R.desfrute*R.anual,null,true,pct0,'@ produzidas ÷ @ do rebanho no início',null,'','%'],
  ['natal','Nascimentos por matriz',(R,I)=>I.nasc?I.natal:NaN,80,true,pct0,'nascidos ÷ matrizes, últimos 12 meses (natalidade ÷ prenhes fica na estação de monta)',['total','cria'],'referência','%'],
  ['desmMat','Desmame por matriz',(R,I)=>I.desm?I.desmMat:NaN,75,true,pct0,'desmamados ÷ matrizes, últimos 12 meses',['total','cria'],'referência','%'],
