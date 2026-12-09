@@ -593,12 +593,23 @@ const partes=()=>retiros().length?[...retiros(),sedeCfg()]:[];
 const retAtual=()=>partes().find(r=>r.id===UI.ret)||null;
 const retNome=id=>ehRet(id)?retiros().find(r=>r.id===id).nome:sedeCfg().nome;
 const daParte=(id,x)=>id===SEDE?!ehRet(x.retiro):x.retiro===id;
+/* mês incompleto na fazenda toda: falta o fechamento de uma parte que devia estar lá. Ele fica fora das contas de período
+   (GMD, produção, lotação média, resultado), senão o gado da parte que faltou vira "produção" no mês seguinte.
+   Sede e retiros contam desde o 1º inventário (Ajustes); um arrendamento, do 1º fechamento dele até um fechamento com 0 cabeças. */
+function faltaFech(por){ const out={}; if(!retiros().length) return out;
+  const pk=f=>ehRet(f.retiro)?f.retiro:SEDE, ms=Object.keys(por).sort(), ini=S.config.inicioRebanho||ms[0]||'';
+  const tem=(id,m)=>(por[m]||[]).find(f=>pk(f)===id), add=(m,id)=>(out[m]=out[m]||[]).push(retNome(id));
+  partes().filter(r=>!r.arr).forEach(r=>ms.forEach(m=>{ if(m>=ini&&!tem(r.id,m)) add(m,r.id); }));
+  arrs().forEach(r=>{ let ativo=false; ms.forEach(m=>{ const f=tem(r.id,m); if(f) ativo=fCab(f)>0; else if(ativo&&m>=ini) add(m,r.id); }); });
+  return out; }
+const fechConta=f=>fechOk(f)&&!f._falta;
+const faltaTxt=f=>f._falta.join(', ').replace(/, ([^,]*)$/,' e $1');
 /* fazenda toda: no mesmo mês, soma os fechamentos das partes (retiros e Sede), peso médio ponderado */
-function juntaFech(a){ const por={}; a.forEach(f=>(por[f.mes]=por[f.mes]||[]).push(f));
-  return Object.values(por).map(fs=>{ if(fs.length===1) return fs[0]; const cats={};
+function juntaFech(a){ const por={}; a.forEach(f=>(por[f.mes]=por[f.mes]||[]).push(f)); const fal=faltaFech(por);
+  return Object.values(por).map(fs=>{ const falta=fal[fs[0].mes]; if(fs.length===1) return falta?{...fs[0],_falta:falta}:fs[0]; const cats={};
     fs.forEach(f=>Object.entries(f.cats||{}).forEach(([c,v])=>{ const o=cats[c]||(cats[c]={cab:0,kg:0}); o.cab+=+v.cab||0; o.kg+=(+v.cab||0)*(+v.peso||0); }));
     Object.values(cats).forEach(o=>{ o.peso=o.cab?Math.round(o.kg/o.cab*10)/10:0; delete o.kg; });
-    return {id:fs[0].id,mes:fs[0].mes,cats,_junto:fs.length}; }); }
+    return {id:fs[0].id,mes:fs[0].mes,cats,_junto:fs.length,...(falta?{_falta:falta}:{})}; }); }
 /* pastos arrendados: são partes como os retiros (config.retiros com arr:true, precoCab = R$/cab/mês, dia = dia do pagamento), sem área */
 const arrs=()=>retiros().filter(r=>r.arr), ehArr=id=>arrs().some(r=>r.id===id);
 /* transferência de gado entre partes: movimento tipo TP, retiro = origem, paraRet = destino ('' = Sede).
@@ -661,7 +672,7 @@ function janela(per=UI.per){
   if(per==='safra'){s=ini;e=t;nome='Safra '+sy+'/'+String(sy+1).slice(2);}
   else if(per==='safraAnt'){s=addM(ini,-12);e=addM(ini,-1);nome='Safra '+(sy-1)+'/'+String(sy).slice(2);}
   else {s=addM(t,-11);e=t;nome='Últimos 12 meses';}
-  const F=S.fech.filter(fechOk).sort((a,b)=>a.mes<b.mes?-1:1);
+  const F=S.fech.filter(fechConta).sort((a,b)=>a.mes<b.mes?-1:1);
   let ei=F.filter(f=>f.mes<s).pop(); const inW=F.filter(f=>f.mes>=s&&f.mes<=e);
   if(!ei) ei=inW[0];
   const ef=ei?inW.filter(f=>f.mes>ei.mes).pop():null;
@@ -705,7 +716,7 @@ function calc(per=UI.per,fase=null){
   R.insPas=dv(de.filter(x=>INS_PAS.has(x.grupo))); R.invest=dv(de.filter(x=>x.tipo==='investimento'));
   const A=fase?areaFase(fase):area(); R.area=A;
   /* lotes de engorda vendidos no período mas antes do primeiro fechamento que conta: o rebanho não os enxerga, então o resultado do lote entra aqui */
-  if(!fase||fase==='engorda'){ const Fv=S.fech.filter(fechOk).sort((a,b)=>a.mes<b.mes?-1:1), ref=J.ok?J.ei.mes:(Fv[0]||{}).mes;
+  if(!fase||fase==='engorda'){ const Fv=S.fech.filter(fechConta).sort((a,b)=>a.mes<b.mes?-1:1), ref=J.ok?J.ei.mes:(Fv[0]||{}).mes;
     const L=(S.engorda||[]).filter(l=>l.dataSaida&&+l.pesoSaida&&ym(l.dataSaida)>=J.s&&(!ref||ym(l.dataSaida)<=ref));
     if(L.length){ const E={cab:0,res:0,cap:0,sel:0,nomes:L.map(l=>l.nome),ini:L.map(l=>l.dataEntrada).sort()[0],fim:L.map(l=>l.dataSaida).sort().pop()};
       L.forEach(l=>{ const I=indLote(l), c=+l.cab||0; E.cab+=c; E.res+=I.res*c; E.cap+=I.desBoi*c; E.sel+=I.desBoi*c*selicAte(I.dias); }); R.engAnt=E; } }
@@ -742,7 +753,10 @@ function quadrante(R){ if(!ok(R.pctDesVenda)||!ok(R.pctInsPas)) return 0; const 
 function setStatus(){const s=$('#status'); if(!db){s.textContent='Sem conexão: nada é salvo';s.className='chip bad';} else if(!writable){s.textContent='Somente leitura';s.className='chip warn';} else if(FILA.length){s.textContent=(OFF?'Sem internet · ':'Enviando · ')+FILA.length+(FILA.length>1?' lançamentos guardados':' lançamento guardado');s.className='chip warn';} else if(OFF){s.textContent='Sem internet · mostrando o último salvo';s.className='chip warn';} else {s.textContent='Salvo no Supabase';s.className='chip good';}}
 const PERS={safraAnt:'Safra anterior',safra:'Safra atual','12m':'12 meses'};
 const segPer=()=>`<div class="seg" role="group" aria-label="Período">${Object.entries(PERS).map(([k,v])=>`<button type="button" data-per="${k}" aria-pressed="${UI.per===k}">${v}</button>`).join('')}</div>`;
-const janelaTxt=J=>J.ok?`<p class="janela">${esc(J.nome)} · estoque inicial em ${mLabel(J.ei.mes)}, final em ${mLabel(J.ef.mes)} · ${J.meses} ${J.meses===1?'mês':'meses'}${J.meses<12?' (valores por ano são anualizados)':''}</p>${J.meses<6?'<p class="note neg">Período curto: com a seca e as águas, os índices por @ ainda oscilam muito. Compare safras fechadas.</p>':''}`:`<p class="janela">${esc(J.nome)} · faltam fechamentos mensais do rebanho neste período para calcular os índices de produção.</p>`;
+/* aviso de mês incompleto (fazenda toda): quais partes faltam e que o mês está fora das contas */
+const faltaAviso=J=>{ const L=S.fech.filter(f=>f._falta&&fechOk(f)&&(!J||f.mes>=addM(J.s,-1)&&f.mes<=J.e)).sort((a,b)=>a.mes<b.mes?-1:1);
+  return L.length?`<p class="note neg">Fechamento incompleto: ${L.map(f=>`${mLabel(f.mes)} sem ${esc(faltaTxt(f))}`).join('; ')}. ${L.length>1?'Esses meses ficam':'Esse mês fica'} fora do GMD, da produção, da lotação média e do resultado, senão o gado da parte que faltou contaria como produzido. Lance o fechamento que falta.</p>`:''; };
+const janelaTxt=J=>faltaAviso(J)+(J.ok?`<p class="janela">${esc(J.nome)} · estoque inicial em ${mLabel(J.ei.mes)}, final em ${mLabel(J.ef.mes)} · ${J.meses} ${J.meses===1?'mês':'meses'}${J.meses<12?' (valores por ano são anualizados)':''}</p>${J.meses<6?'<p class="note neg">Período curto: com a seca e as águas, os índices por @ ainda oscilam muito. Compare safras fechadas.</p>':''}`:`<p class="janela">${esc(J.nome)} · faltam fechamentos mensais do rebanho neste período para calcular os índices de produção.</p>`);
 /* pirâmide de produtividade da ABIEC (Beef Report 2026, dados de 2025, p. 43, fonte Athenagro): kg de carcaça por hectare ao ano, média de cada nível */
 const ABIEC_PIR=[['Alta tecnologia',3,385.9],['Tecnologia crescente',6,216.5],['Média tecnologia',15,135.7],['Baixa tecnologia',76,43.2]], ABIEC_BR=77.3;
 function abiecNivel(v){ if(!ok(v)) return ''; const acima=ABIEC_PIR.filter(x=>v>=x[2]); if(!acima.length) return 'abaixo da média da Baixa tecnologia (43,2)';
@@ -978,7 +992,7 @@ function renderRel(){
   const vP=fm.map(f=>FASES.map(([k])=>{ if(!f) return null; const c=fCab(f,csF(k)); return c?fKg(f,csF(k))/c:null; }));
   const temP=vP.flat().some(ok);
   /* produção e GMD de cada fase no mês: precisa do fechamento do mês e do anterior (mesma conta do calc, num mês só) */
-  const prodMes=(m,k)=>{ const m0=addM(m,-1), f1=S.fech.find(f=>f.mes===m0), f2=S.fech.find(f=>f.mes===m); if(!f1||!f2) return null;
+  const prodMes=(m,k)=>{ const m0=addM(m,-1), f1=S.fech.find(f=>f.mes===m0), f2=S.fech.find(f=>f.mes===m); if(!f1||!f2||f1._falta||f2._falta) return null;
     const cs=csF(k), inF=c=>faseOf(c)===k, mv=S.movs.filter(x=>ym(x.data)===m), kg=a=>sum(a,x=>(+x.cab||0)*pesoMov(x));
     const sai=kg(mv.filter(x=>(x.tipo==='venda'&&inF(x.categoria))||(x.tipo==='transferencia'&&inF(x.categoria)&&!inF(x.para))));
     const ent=kg(mv.filter(x=>(x.tipo==='compra'&&inF(x.categoria))||(x.tipo==='transferencia'&&!inF(x.categoria)&&inF(x.para))));
@@ -1278,7 +1292,7 @@ function renderRebanho(){
     ${mortCat.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Categoria</th><th>Mortes</th><th>Reb. médio</th><th>%</th></tr></thead><tbody>${mortCat.map(x=>`<tr><td>${x.n}</td><td>${nf(x.m)}</td><td>${nf(x.med)}</td><td>${pct(x.p,2)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhuma morte registrada no período.</p>'}</div>
   <div class="row-head"><h2>Movimentações</h2><button class="btn" type="button" data-open="movimento">Registrar</button></div>
   <div class="panel">${movs.length?lfHTML('movs',movs.map(movLf),Object.entries(TIPOS_MOV).filter(([k])=>movs.some(x=>movTipoLf(x)===k)),'cab'):'<p class="empty">Registre nascimentos, compras, vendas, mortes e mudanças de categoria. O fechamento do mês já vem calculado a partir delas.</p>'}</div>
-  ${F.length?`<details><summary>Fechamentos lançados (${F.length})</summary><div class="list">${[...F].reverse().map(f=>`<div class="item"><span class="t">${mLabel(f.mes)}</span><span class="amt">${nf(fCab(f))} cab.</span><span class="meta">${nf(fKg(f)/kgA())} @ · ${nf(fKg(f)/450)} UA${f._junto?` · soma de ${f._junto} retiros`:retTxt(f)}</span>${!UI.ret&&retiros().length?'':`<span class="act"><button class="btn link" type="button" data-open="fechamento" data-mes="${f.mes}">Editar</button> <button class="btn del" type="button" data-del="${COL.fech}:${f.id}">Excluir</button></span>`}</div>`).join('')}</div></details>`:''}
+  ${F.length?`<details><summary>Fechamentos lançados (${F.length})</summary><div class="list">${[...F].reverse().map(f=>`<div class="item"><span class="t">${mLabel(f.mes)}</span><span class="amt">${nf(fCab(f))} cab.</span><span class="meta">${nf(fKg(f)/kgA())} @ · ${nf(fKg(f)/450)} UA${f._junto?` · soma de ${f._junto} retiros`:retTxt(f)}${f._falta?` · <b class="neg">falta ${esc(faltaTxt(f))}</b>`:''}</span>${!UI.ret&&retiros().length?'':`<span class="act"><button class="btn link" type="button" data-open="fechamento" data-mes="${f.mes}">Editar</button> <button class="btn del" type="button" data-del="${COL.fech}:${f.id}">Excluir</button></span>`}</div>`).join('')}</div></details>`:''}
   ${pesagensHTML()}`; lfAplica('movs');
 }
 /* ---------- Índices do rebanho: últimos 12 meses, comparando as partes, e mês a mês ----------
@@ -1289,7 +1303,7 @@ const jan12=()=>{const t=ym(today()); return {s:addM(t,-11),t};};
 function indicesDe(fech,movs,A){
   const {s,t}=jan12(), inR=d=>!!d&&ym(d)>=s&&ym(d)<=t;
   const F=fech.filter(fechOk).sort((a,b)=>a.mes<b.mes?-1:1), last=F[F.length-1];
-  let FW=F.filter(f=>f.mes>=s&&f.mes<=t); if(!FW.length&&last) FW=[last];
+  let FW=F.filter(f=>!f._falta&&f.mes>=s&&f.mes<=t); if(!FW.length&&last) FW=[last];
   const med=cs=>FW.length?sum(FW,f=>fCab(f,cs))/FW.length:NaN;
   const mv=movs.filter(x=>inR(x.data)), cb=fn=>sum(mv.filter(fn),x=>x.cab);
   const reb=med(CK), mat=med(MATRIZES), ua=last?fKg(last)/450:NaN;
