@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-12T11:51:30Z",
+ "atualizado": "2026-12-12T12:23:35Z",
  "boi": {
   "data": "2026-12-11",
   "spot": 391.6,
@@ -369,10 +369,10 @@
   ]
  },
  "erros": {
-  "em": "2026-12-12T11:51:30Z",
+  "em": "2026-12-12T12:23:35Z",
   "lista": [
    "selic: HTTP 503 em 1?formato=json (servidor None)",
-   "dolar: HTTP 503 em 2?formato=json (servidor None)"
+   "dolar: HTTP 502 em 2?formato=json (servidor None)"
   ]
  }
 }
