@@ -65,7 +65,7 @@ const relatorio = await roda(async () => {
   // um mês a mais de fechamento: no início do mês o cocho de 10 dias atrás cai no mês anterior, que precisa estar dentro do período
   const ant2 = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); return d.toISOString().slice(0, 7); })();
   const add = (t, id, d) => (T[t] = T[t] || []).push({ id, owner: "u1", created_at: agora, dados: d });
-  T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400, valorTerra: 35000,
+  T.config = [{ owner: "u1", created_at: agora, dados: { nome: "Fazenda Teste", kgArroba: 30, safraMes: 7, area: 400, valorTerra: 35000, divida: 100000, jurosAno: 5000,
     retiros: [{ id: "sh", nome: "Retiro A", donos: [], area: 70, areaFase: {} }, { id: "sf", nome: "Retiro B", donos: [], area: 70, areaFase: {} }, { id: "rc", nome: "Retiro C", donos: [], area: 10, areaFase: {} },
       { id: "a1", nome: "Parceiro 1", arr: true, precoCab: 45, dia: 5, donos: [], area: 0, areaFase: {} }, { id: "a2", nome: "Parceiro 2", arr: true, precoCab: 160, dia: 5, donos: [], area: 0, areaFase: {} }],
     sede: { nome: "Sede", area: 260, areaFase: {} },
@@ -94,7 +94,7 @@ const relatorio = await roda(async () => {
   add("estoque_movs", "e2", { tipo: "entrada", insumoId: "nuc", data: ant + "-05", qtd: 10, valor: 900 });
   add("estoque_movs", "f1", { tipo: "saida", fornecimento: true, insumoId: "mix", data: hoje, qtd: 500, dias: 7, fase: "recria", lote: "garrotes", cab: 50, peso: 280 });
   add("estoque_movs", "f2", { tipo: "saida", fornecimento: true, continuo: true, kgDia: 350, kgUnC: 1, qtd: 0, dias: 0, insumoId: "mix", data: ant + "-15", fase: "recria", lote: "Garrotes", cab: 50, peso: 280 });
-  add("estacoes", "es1", { nome: "Estação teste", dataDG: ant + "-01", cats: {}, nascidosVivos: 80, desmMachos: 40, desmFemeas: 38, pesoDesmMachos: 200, pesoDesmFemeas: 185, pesoVacas: 420 });
+  add("estacoes", "es1", { nome: "Estação teste", dataDG: ant + "-01", cats: { pluriparas: { expostas: 100, prenhes: 84 } }, femeas18: 125, areaCria: 100, iatfExpostas: 100, iatfPrenhes: 50, doses: 100, nascidosVivos: 80, desmMachos: 40, desmFemeas: 38, pesoDesmMachos: 200, pesoDesmFemeas: 185, pesoVacas: 420 });
   add("engorda", "l1", { nome: "Lote teste", sistema: "semi", cab: 28, dataEntrada: ant + "-01", pesoEntrada: 450, aquisicao: 6000, nutricaoDia: 8, operacionalDia: 2, dataSaida: hoje, pesoSaida: 560, carcaca: 300, precoVenda: 300 });
   add("engorda", "l2", { nome: "garrotes", sistema: "semi", cab: 50, dataEntrada: ant + "-01", pesoEntrada: 250, aquisicao: 3000, formulacaoId: "proteico-ddg", consumoPV: 0.7, maoMes: 1500, operacionalDia: 0.5, somaPasto: true });
   add("adaptacoes", "ad1", { nome: "Garrotes", tipo: "proteico", fase: "recria", inicio: hoje, cab: 50, peso: 280 });
@@ -143,6 +143,17 @@ const relatorio = await roda(async () => {
       const m = (l?.textContent || "").match(/R\$\s*([\d.]+,\d\d)\/cab\/mês/); return m ? +m[1].replace(/\./g, "").replace(",", ".") : NaN; };
     const fx = num("Custo fixo"), iv = num("Investimento"); out.fixo = [fx, iv];
     if (!(iv > 0) || !(fx > 0) || fx / iv > 0.4) out.vazias.push("Painel: o investimento entrou no custo fixo ou sumiu (fixo " + fx + ", investimento " + iv + ")"); }
+  // metas do livro: GMD, 4% da terra, dívida e juros no Painel; reprodução na aba Cria (100/125 = 80%; 15.030 kg ÷ 100 ha = 150; 4/84 = 4,8%)
+  { const pn = document.querySelector("#v-painel")?.textContent || "";
+    for (const t of ["meta acima de 0,453", "= R$ 1.400/ha", "Dívida sobre o valor do rebanho", "Juros sobre o desembolso"]) if (!pn.replace(/\u00a0/g, " ").includes(t)) out.vazias.push("Painel: faltou '" + t + "'");
+    out.livro = (pn.match(/GMD global.{0,90}|Resultado sobre o valor da terra.{0,130}|Dívida sobre o valor.{0,150}|Juros sobre o des.{0,150}/g) || []);
+    document.querySelector('[data-tab="cria"]')?.click(); await w(400);
+    const ci = [...document.querySelectorAll("#v-cria .ind")], v = (n) => ci.find((e) => e.querySelector(".t")?.textContent === n)?.querySelector(".v"); out.cria = {};
+    for (const [n, val, cls] of [["Aproveitamento de fêmeas", "80%", "neg"], ["Kg desmamados por hectare", "150 kg/ha", "pos"], ["Fertilidade na IATF", "50", "neg"], ["Doses por prenhez", "2,00", "neg"], ["Perda pré-parto", "4,8", "neg"]]) {
+      const el = v(n); out.cria[n] = el && el.textContent + " " + el.className; if (!el || !el.textContent.startsWith(val) || !el.classList.contains(cls)) out.vazias.push("Cria: " + n + " saiu '" + (el ? el.textContent + " " + el.className : "nada") + "', esperado " + val); }
+    document.querySelector('[data-tab="relatorios"]')?.click(); await w(400);
+    for (const [f, g] of [["cria", "0,367"], ["engorda", "0,668"], ["total", "0,453"]]) { document.querySelector('#v-relatorios [data-relfase="' + f + '"]')?.click(); await w(300);
+      if (!(document.querySelector("#v-relatorios")?.textContent || "").includes("livro ≥ " + g)) out.vazias.push("Metas (" + f + "): faltou GMD " + g); } }
   // engorda: lote com formulação mostra a diária calculada e a simulação; o formulário tem os campos novos
   document.querySelector('[data-tab="engorda"]')?.click(); await w(400);
   const card = [...document.querySelectorAll("#v-engorda article.card")].find((c) => c.querySelector("h3")?.textContent === "garrotes");
@@ -186,6 +197,19 @@ const relatorio = await roda(async () => {
       if (!document.querySelector("#v-suplementacao [data-dieta]")) out.vazias.push("fornecimento: cartão do lote sem o botão Mudar a dieta");
     }
   }
+  // Ajustes e estação: os campos novos gravam (em branco fica em branco, não vira zero) e os antigos continuam
+  { document.querySelector('[data-ret=""]')?.click(); await w(300);
+    const aba = abas().find((x) => { document.querySelector('[data-tab="' + x + '"]')?.click(); return document.querySelector("#v-" + x + " #cfg"); }); await w(300);
+    const c = document.querySelector("#cfg");
+    if (!c || !c.divida || c.divida.value !== "100000") out.vazias.push("Ajustes: campo da dívida não apareceu preenchido (" + aba + ")");
+    else { c.divida.value = "250000"; c.jurosAno.value = ""; c.requestSubmit(); await w(900); const d = T.config[0].dados;
+      if (d.divida !== 250000 || d.jurosAno !== "" || d.valorTerra !== 35000 || d.area !== 400) out.vazias.push("Ajustes: não gravou certo " + JSON.stringify([d.divida, d.jurosAno, d.valorTerra, d.area])); }
+    document.querySelector('[data-tab="cria"]')?.click(); await w(400);
+    document.querySelector('#v-cria [data-open="estacao"][data-edit="es1"]')?.click(); await w(400);
+    const e = document.querySelector('form[data-kind="estacao"]');
+    if (!e || e.femeas18?.value !== "125") out.vazias.push("Estação: formulário sem as fêmeas acima de 18 meses");
+    else { e.femeas18.value = "110"; e.areaCria.value = "80"; e.requestSubmit(); await w(900); const d = T.estacoes[0].dados;
+      if (d.femeas18 !== 110 || d.areaCria !== 80 || d.nascidosVivos !== 80) out.vazias.push("Estação: não gravou certo " + JSON.stringify(d)); } }
   return out;
 });
 
@@ -196,7 +220,7 @@ if (ruins.length) {
   console.error(`\n✗ checar-app: ${ruins.length} problema(s) — NÃO publique assim:\n  - ` + ruins.slice(0, 15).join("\n  - "));
   fim(1);
 } else {
-  if (process.env.MOSTRA_SOJA) console.log(relatorio.soja, relatorio.fixo);
+  if (process.env.MOSTRA_SOJA) console.log(relatorio.soja, relatorio.fixo, relatorio.livro, relatorio.cria);
   console.log(`✓ checar-app: ${relatorio.vistas} telas abertas (todas as abas em 5 partes da fazenda), nenhum erro.`);
   fim(0);
 }
