@@ -717,8 +717,10 @@ function calc(per=UI.per,fase=null){
   const dv=a=>sum(a,x=>(+x.valor||0)*x.w);
   R.despesas=dv(de); R.direto=fase?dv(de.filter(x=>x.centro===fase)):R.despesas; R.rateio=R.despesas-R.direto;
   R.porGrupo={}; de.forEach(x=>R.porGrupo[x.grupo]=(R.porGrupo[x.grupo]||0)+(+x.valor||0)*x.w);
-  R.var=dv(de.filter(x=>GVAR.has(x.grupo))); R.fix=R.despesas-R.var;
-  R.insPas=dv(de.filter(x=>INS_PAS.has(x.grupo))); R.invest=dv(de.filter(x=>x.tipo==='investimento'));
+  /* fixo e variável são só custeio; o investimento fica à parte */
+  const ehInv=x=>x.tipo==='investimento'; R.invest=dv(de.filter(ehInv)); R.custeio=dv(de.filter(x=>!ehInv(x)));
+  R.var=dv(de.filter(x=>!ehInv(x)&&GVAR.has(x.grupo))); R.fix=R.custeio-R.var;
+  R.insPas=dv(de.filter(x=>INS_PAS.has(x.grupo)));
   const A=fase?areaFase(fase):area(); R.area=A;
   /* lotes de engorda vendidos no período mas antes do primeiro fechamento que conta: o rebanho não os enxerga, então o resultado do lote entra aqui */
   if(!fase||fase==='engorda'){ const Fv=S.fech.filter(fechConta).sort((a,b)=>a.mes<b.mes?-1:1), ref=J.ok?J.ei.mes:(Fv[0]||{}).mes;
@@ -730,7 +732,7 @@ function calc(per=UI.per,fase=null){
     R.gmd=R.prodKg/R.rebMed/J.dias; R.arrHa=R.prodArr/A*R.anual; R.carcHa=R.prodKg*.5/A*R.anual;
     R.desfrute=R.prodArr/(fKg(J.ei,cats)/kgA())*100; R.taxaVendas=R.vendasCab/fCab(J.ei,cats)*100;
     R.uaHa=R.uaMed/A; R.cabHa=R.rebMed/A; R.mortalidade=R.mortes/R.rebMed*100;
-    R.desembCab=R.despesas/R.rebMed/J.meses; R.fixCab=R.fix/R.rebMed/J.meses; R.varCab=R.var/R.rebMed/J.meses;
+    R.desembCab=R.despesas/R.rebMed/J.meses; R.fixCab=R.fix/R.rebMed/J.meses; R.varCab=R.var/R.rebMed/J.meses; R.invCab=R.invest/R.rebMed/J.meses;
     R.desembArr=R.despesas/R.prodArr; R.resArr=R.precoArr-R.desembArr; R.margem=R.resArr/R.precoArr*100; R.pctDesVenda=R.desembArr/R.precoArr*100;
     R.valIni=fVal(J.ei,cats); R.varReb=fVal(J.ef,cats)-R.valIni;
     R.varIns=fase||!EST()?0:estoqueValor(mEnd(J.ef.mes))-estoqueValor(mEnd(J.ei.mes));
@@ -742,7 +744,7 @@ function calc(per=UI.per,fase=null){
       R.cabEsp=R.cabIni+mc('nascimento')+mc('compra')-mc('venda')-mc('morte'); R.cabDif=R.cabFim-R.cabEsp;
       R.cabNaoBate=Math.abs(R.cabDif)>Math.max(10,R.cabFim*0.1); }
   }
-  R.pctVar=R.var/R.despesas*100; R.pctInsPas=R.insPas/R.despesas*100;
+  R.pctVar=R.var/R.custeio*100; R.pctInsPas=R.insPas/R.despesas*100;
   /* fazenda toda com pastos arrendados: os índices por hectare usam só as áreas próprias (o gado do arrendamento não está nos hectares da fazenda) */
   if(!UI.ret&&arrs().length&&!UI.semArr&&!soPropria.ativo){ const P=soPropria(()=>calc(per,fase)); ['arrHa','carcHa','uaHa','cabHa','resHa'].forEach(k=>R[k]=P[k]); R.soPropria=true; }
   return R;
@@ -811,7 +813,7 @@ function renderPainel(){
     <div class="kpi"><span class="l">Rebanho médio</span><span class="v">${nf(RT.rebMed)} cab.</span><span class="s">${nf(RT.uaMed)} UA</span></div>
     <div class="kpi"><span class="l">Lotação média</span><span class="v">${nf(RT.uaHa,2)}</span><span class="s">UA/ha no período · bench 1,5</span></div>
     <div class="kpi"><span class="l">Resultado</span><span class="v ${RT.resFinal<0?'neg':''}">${brl(RT.resFinal)}</span><span class="s">caixa + variação do rebanho</span></div>
-    <div class="kpi"><span class="l">Margem</span><span class="v ${RT.margem>=35?'pos':''}">${pct(RT.margem,0)}</span><span class="s">sobre a venda · meta 35%</span></div>
+    <div class="kpi"><span class="l">Margem</span><span class="v ${RT.margem>=38?'pos':''}">${pct(RT.margem,0)}</span><span class="s">sobre a venda · meta 38%</span></div>
   </div>
   ${!area()?`<p class="note neg">Informe a área produtiva em Ajustes para ver lotação, @/ha e resultado por hectare.</p>`:''}
   ${RT.cabNaoBate?`<p class="note neg"><b>Atenção: o rebanho não fecha.</b> O fechamento de ${mLabel(RT.J.ei.mes)} tem ${nf(RT.cabIni)} cabeças. Somando os nascimentos e compras e tirando as vendas e mortes lançados, ${mLabel(RT.J.ef.mes)} deveria ter ${nf(RT.cabEsp)}, mas tem ${nf(RT.cabFim)}. Por isso GMD, resultado e a comparação com a Selic ficam errados. Se o fechamento de ${mLabel(RT.J.ei.mes)} não era do rebanho todo, informe em Ajustes o mês do primeiro inventário completo; senão, lance os movimentos que faltam.</p>`:''}
@@ -877,11 +879,12 @@ function detalhe(R,comExtra=true){
   <div class="panel"><h2>Custo</h2>
     ${ind('Desembolso',brl(R.despesas),{ref:f?brl(R.direto)+' direto · '+brl(R.rateio)+' de rateio':(R.invest?brl(R.invest)+' em investimento':'')})}
     ${ind('Desembolso por cabeça ao mês',brl(R.desembCab,2),{f:'desembolso ÷ rebanho médio ÷ meses',ref:'top rentáveis R$ 102 · média R$ 127 (Inttegra 25/26 ciclo completo)'})}
-    ${ind('Custo variável',brl(R.varCab,2)+'/cab/mês',{f:'nutrição, sanidade e reprodução',ref:pct(R.pctVar,0)+' do total · meta 60%',st:ok(R.pctVar)?st(R.pctVar>=60):null})}
-    ${ind('Custo fixo',brl(R.fixCab,2)+'/cab/mês',{f:'mão de obra, manutenção, máquinas, administração…',ref:pct(100-R.pctVar,0)+' do total · meta 40%'})}
-    ${ind('Insumos + pastagem',pct(R.pctInsPas,0),{f:'parte do desembolso que vai para produzir',ref:'meta acima de 50%',st:ok(R.pctInsPas)?st(R.pctInsPas>50):null})}
+    ${ind('Custo variável',brl(R.varCab,2)+'/cab/mês',{f:'nutrição, sanidade e reprodução',ref:pct(R.pctVar,0)+' do custeio · meta 60%',st:ok(R.pctVar)?st(R.pctVar>=60):null})}
+    ${ind('Custo fixo',brl(R.fixCab,2)+'/cab/mês',{f:'mão de obra, manutenção, máquinas, administração… · sem investimento',ref:pct(100-R.pctVar,0)+' do custeio · meta 40%'})}
+    ${R.invest?ind('Investimento',brl(R.invCab,2)+'/cab/mês',{f:'gasto que dura mais de 12 meses; fora do custo fixo',ref:brl(R.invest)+' no período'}):''}
+    ${ind('Insumos + pastagem',pct(R.pctInsPas,0),{f:'parte do desembolso que vai para produzir',ref:'meta acima de 55% (Inttegra 25/26)',st:ok(R.pctInsPas)?st(R.pctInsPas>=55):null})}
     ${ind('Desembolso por @ produzida',brl(R.desembArr,2),{f:'desembolso ÷ @ produzidas'})}
-    ${ind('Desembolso sobre o valor de venda',pct(R.pctDesVenda,0),{f:'desembolso por @ ÷ preço médio de venda da @',ref:'meta abaixo de 70%',st:ok(R.pctDesVenda)?st(R.pctDesVenda<70):null})}
+    ${ind('Desembolso sobre o valor de venda',pct(R.pctDesVenda,0),{f:'desembolso por @ ÷ preço médio de venda da @',ref:'meta abaixo de 62% (Inttegra 25/26) · acima de 70% a conta aperta',st:ok(R.pctDesVenda)?st(R.pctDesVenda<=62):null})}
     <div style="margin-top:12px"><div class="row-head"><h3>Quadrante de custos</h3><span class="small muted">${q?'Quadrante '+q:'Sem dados suficientes'}</span></div>
       <div class="quad" style="margin-top:8px">
         <div ${q===2?'data-on':''}><b>2 · Atenção</b>Insumos abaixo de 50%. Pode estar vivendo de investimentos antigos.</div>
@@ -901,11 +904,11 @@ function detalhe(R,comExtra=true){
     ${ind('<b>Resultado da operação</b>',brl(R.resFinal),{f:f?'caixa + variação do rebanho':'caixa + variação do rebanho + variação dos insumos',st:ok(R.resFinal)?st(R.resFinal>=0):null})}
     ${ind('Resultado por hectare ao ano',brl(R.resHa),{f:'resultado ÷ área produtiva'+(R.soPropria?' · só áreas próprias':''),ref:'alvo acima de R$ 1.525 · top R$ 1.709 (Inttegra 25/26 ciclo completo)'+(valorTerra()>0?' · '+terraTxt()+': acima dela o gado paga o capital da terra':''),st:ok(R.resHa)?st(R.resHa>=1525):null})}
     ${f?'':sojaHTML(R.resHa)}
-    ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 25% · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
+    ${ind('Resultado sobre o valor do rebanho',pct(R.resValReb),{f:'resultado ÷ valor inicial do rebanho',ref:'alvo 22% (Inttegra 25/26) · Selic '+nf(selicAA(),2)+'%',st:ok(R.resValReb)?st(R.resValReb>=selicAA()):null})}
     ${f?'':ind('Produção sobre o patrimônio',pct(R.prodPatr),{f:'@ produzidas × preço ÷ valor inicial do rebanho',ref:'alvo 15%',st:ok(R.prodPatr)?st(R.prodPatr>=15):null})}
     ${ind('Preço médio de venda',brl(R.precoArr,2)+'/@',{f:'@ de '+kgA()+' kg vivo, a mesma régua do custo da @ produzida',ref:brl(R.precoKg,2)+'/kg vivo'+(ok(R.precoFrig)?' · frigorífico '+brl(R.precoFrig,2)+'/@ de carcaça':'')})}
     ${ind('Resultado por @ produzida',brl(R.resArr,2),{f:'preço de venda − desembolso por @'})}
-    ${ind('Margem sobre a venda',pct(R.margem),{f:'resultado por @ produzida ÷ preço de venda',ref:'meta acima de 35%',st:ok(R.margem)?st(R.margem>=35):null})}
+    ${ind('Margem sobre a venda',pct(R.margem),{f:'resultado por @ produzida ÷ preço de venda',ref:'meta acima de 38% (Inttegra 25/26)',st:ok(R.margem)?st(R.margem>=38):null})}
   </div>
   ${extra}</div>`;
 }
@@ -2267,7 +2270,7 @@ const METAS=[
  ['margem','Margem sobre a venda',R=>R.margem,38,true,pct0,'média dos clientes 17%',null,'Inttegra 25/26','%'],
  ['pctDesVenda','Desembolso sobre o valor de venda',R=>R.pctDesVenda,62,false,pct0,'média dos clientes 83%; acima de 70% a conta aperta',null,'Inttegra 25/26','%'],
  ['pctInsPas','Insumos + pastagem no desembolso',R=>R.pctInsPas,55,true,pct0,'',null,'Inttegra 25/26','%'],
- ['pctVar','Custo variável no desembolso',R=>R.pctVar,60,true,pct0,'',null,'Inttegra 25/26','%'],
+ ['pctVar','Custo variável no custeio',R=>R.pctVar,60,true,pct0,'',null,'Inttegra 25/26','%'],
  ['uaHa','Lotação média',R=>R.uaHa,1.5,true,v=>nf(v,2)+' UA/ha','top rentáveis 1,51 no pasto (Inttegra 25/26) · média do Brasil 0,97 (ABIEC 2025)',null,'Inttegra 25/26','UA/ha'],
  ['resValReb','Resultado sobre o valor do rebanho',R=>R.resValReb,22,true,pct0,()=>'compare com a Selic: '+nf(selicAA(),2)+'%',null,'Inttegra 25/26','%'],
  ['desfrute','Desfrute ao ano',R=>R.desfrute*R.anual,null,true,pct0,'@ produzidas ÷ @ do rebanho no início',null,'','%'],
@@ -2410,7 +2413,7 @@ function renderFase(k){
     ${kp('Desembolso/@',brl(R.desembArr,2),'por @ produzida')}
     ${kp('Resultado',brl(R.resFinal),'caixa + variação do rebanho',R.resFinal<0?'neg':R.resFinal>0?'pos':'')}
     ${kp('Arrobas/ha/ano',nf(R.arrHa,1)+' @',R.area?nf(R.area)+' ha da fase':'informe a área da fase em Ajustes')}
-    ${kp('Margem',pct(R.margem,0),'sobre a venda · meta 35%',R.margem>=35?'pos':'')}
+    ${kp('Margem',pct(R.margem,0),'sobre a venda · meta 38%',R.margem>=38?'pos':'')}
   </div>
   ${k==='cria'?reproHTML():''}
   ${k==='engorda'?engordaHTML():''}

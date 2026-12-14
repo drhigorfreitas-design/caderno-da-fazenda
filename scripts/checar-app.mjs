@@ -138,6 +138,11 @@ const relatorio = await roda(async () => {
     const pn = document.querySelector("#v-painel")?.textContent || "";
     if (!/Fechamento incompleto: [^ ]+ sem Retiro B/.test(pn)) out.vazias.push("Painel: faltou o aviso de fechamento incompleto do Retiro B");
     if (!/estoque inicial em/.test(pn)) out.vazias.push("Painel: o mês incompleto derrubou o período inteiro"); }
+  // custo fixo só com custeio: o investimento de R$ 30.000 aparece em linha própria e não entra no fixo (custeio do teste ≤ R$ 11.500)
+  { const num = (nome) => { const l = [...document.querySelectorAll("#v-painel *")].filter((e) => e.textContent.trim().startsWith(nome) && /\/cab\/mês/.test(e.textContent)).pop();
+      const m = (l?.textContent || "").match(/R\$\s*([\d.]+,\d\d)\/cab\/mês/); return m ? +m[1].replace(/\./g, "").replace(",", ".") : NaN; };
+    const fx = num("Custo fixo"), iv = num("Investimento"); out.fixo = [fx, iv];
+    if (!(iv > 0) || !(fx > 0) || fx / iv > 0.4) out.vazias.push("Painel: o investimento entrou no custo fixo ou sumiu (fixo " + fx + ", investimento " + iv + ")"); }
   // engorda: lote com formulação mostra a diária calculada e a simulação; o formulário tem os campos novos
   document.querySelector('[data-tab="engorda"]')?.click(); await w(400);
   const card = [...document.querySelectorAll("#v-engorda article.card")].find((c) => c.querySelector("h3")?.textContent === "garrotes");
@@ -191,7 +196,7 @@ if (ruins.length) {
   console.error(`\n✗ checar-app: ${ruins.length} problema(s) — NÃO publique assim:\n  - ` + ruins.slice(0, 15).join("\n  - "));
   fim(1);
 } else {
-  if (process.env.MOSTRA_SOJA) console.log(relatorio.soja);
+  if (process.env.MOSTRA_SOJA) console.log(relatorio.soja, relatorio.fixo);
   console.log(`✓ checar-app: ${relatorio.vistas} telas abertas (todas as abas em 5 partes da fazenda), nenhum erro.`);
   fim(0);
 }
