@@ -2433,13 +2433,21 @@ function evaluatePixel(s){var t=s.B08+s.B04,ok=s.dataMask===1&&t>0&&${RUIM}.inde
     }
     if (url.searchParams.has("aviso")) {
       // aviso avulso a todos os sócios (ex.: relatório que o Claude preparou no chat)
-      // só com a chave secreta do projeto; corpo {texto, fazenda_id?}; texto em HTML do Telegram
+      // só com a chave secreta do projeto; corpo {texto, fazenda_id?, pdf?: {nome, base64}}; texto em HTML do Telegram
+      // com pdf, o texto vira a legenda do arquivo (limite do Telegram: 1024 caracteres)
       const chave = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const validas = [Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", chaveServico as string,
         ...(() => { try { return Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}")) as string[]; } catch { return []; } })()].filter(Boolean);
       if (req.method !== "POST" || !chave) return new Response("não autorizado", { status: 401 });
       try {
-        const { texto, fazenda_id } = await req.json();
+        const { texto, fazenda_id, pdf } = await req.json();
+        // confere tudo antes de gastar a senha de uso único
+        if (!texto || String(texto).length > (pdf ? 1000 : 4000)) return new Response("texto vazio ou longo demais", { status: 400 });
+        let arq: Uint8Array | null = null;
+        if (pdf) {
+          try { arq = Uint8Array.from(atob(String(pdf.base64 || "")), (c) => c.charCodeAt(0)); } catch { arq = null; }
+          if (!arq || arq.length > 10e6 || new TextDecoder().decode(arq.slice(0, 5)) !== "%PDF-") return new Response("pdf inválido", { status: 400 });
+        }
         if (!validas.includes(chave)) {
           // ou senha de uso único gravada em config.dados.avisoChave (≥ 32 caracteres) da fazenda; apagada ao usar
           if (!fazenda_id || chave.length < 32) return new Response("não autorizado", { status: 401 });
@@ -2448,12 +2456,11 @@ function evaluatePixel(s){var t=s.B08+s.B04,ok=s.dataMask===1&&t>0&&${RUIM}.inde
           const { avisoChave: _, ...resto } = cfg.dados;
           await deps.db.from("config").update({ dados: resto }).eq("fazenda_id", fazenda_id);
         }
-        if (!texto || String(texto).length > 4000) return new Response("texto vazio ou longo demais", { status: 400 });
         let q = deps.db.from("telegram_contas").select("chat_id,nome_telegram").neq("papel", "cocho");
         if (fazenda_id) q = q.eq("fazenda_id", fazenda_id);
         const { data: contas } = await q;
         const res: string[] = [];
-        for (const c of contas || []) { const r = await tg("sendMessage", { chat_id: c.chat_id, text: String(texto), parse_mode: "HTML" }); res.push(`${c.nome_telegram}: ${r.ok ? "enviado" : "erro " + (r.description || "")}`); }
+        for (const c of contas || []) { const r = arq ? await envia(c.chat_id, String(pdf.nome || "arquivo.pdf").slice(0, 120), arq, String(texto), "application/pdf") : await tg("sendMessage", { chat_id: c.chat_id, text: String(texto), parse_mode: "HTML" }); res.push(`${c.nome_telegram}: ${r.ok ? "enviado" : "erro " + (r.description || "")}`); }
         return new Response(res.join("\n") || "nenhum sócio ligado", { headers: { "content-type": "text/plain; charset=utf-8" } });
       } catch (e) { console.error("aviso", e); return new Response("erro", { status: 500 }); }
     }
