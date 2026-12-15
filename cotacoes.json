@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-15T16:01:15Z",
+ "atualizado": "2026-12-15T16:59:37Z",
  "boi": {
   "data": "2026-12-14",
   "spot": 391.6,
@@ -170,9 +170,9 @@
   }
  },
  "dolar": {
-  "data": "2026-12-14",
-  "v": 5.7686,
-  "var": 0.49
+  "data": "2026-12-15",
+  "v": 5.7868,
+  "var": 0.32
  },
  "trocas": {
   "2026-10-27": [
@@ -372,6 +372,20 @@
    1.919,
    1.255,
    44.34
+  ]
+ },
+ "erros": {
+  "em": "2026-12-15T16:59:37Z",
+  "lista": [
+   "selic: HTTP 304 em 1?formato=json (servidor None)",
+   "desmama: <urlopen error timed out>",
+   "bezerro: <urlopen error timed out>",
+   "garrote: <urlopen error timed out>",
+   "magro: <urlopen error timed out>",
+   "f_desmama: <urlopen error timed out>",
+   "f_bezerra: <urlopen error timed out>",
+   "f_novilha: <urlopen error timed out>",
+   "f_vaca: <urlopen error timed out>"
   ]
  }
 }
