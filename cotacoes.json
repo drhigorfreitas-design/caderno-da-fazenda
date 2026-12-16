@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-16T09:50:24Z",
+ "atualizado": "2026-12-16T10:14:32Z",
  "boi": {
   "data": "2026-12-15",
   "spot": 391.55,
@@ -378,6 +378,19 @@
    1.918,
    1.255,
    44.36
+  ]
+ },
+ "erros": {
+  "em": "2026-12-16T10:14:32Z",
+  "lista": [
+   "desmama: HTTP 403 em  (servidor LiteSpeed)",
+   "bezerro: HTTP 403 em  (servidor LiteSpeed)",
+   "garrote: HTTP 403 em  (servidor LiteSpeed)",
+   "magro: HTTP 403 em  (servidor LiteSpeed)",
+   "f_desmama: HTTP 403 em  (servidor LiteSpeed)",
+   "f_bezerra: <urlopen error [Errno 104] Connection reset by peer>",
+   "f_novilha: <urlopen error [Errno 104] Connection reset by peer>",
+   "f_vaca: <urlopen error [Errno 104] Connection reset by peer>"
   ]
  }
 }
