@@ -3471,8 +3471,15 @@ async function iniciar(session){
   Object.entries(COL).forEach(([k,c])=>sub(k,c));
   db.doc('config/geral').onSnapshot(s=>{S.config={...CFG0,...(s.exists?s.data():{})};S.config.precos={...PRECO_PADRAO,...(S.config.precos||{})};S.config.fases={...FASE_PADRAO,...(S.config.fases||{})};S.config.areaFase={...CFG0.areaFase,...(S.config.areaFase||{})};aplicaRetiro();render();},()=>{});
   clearInterval(tick); tick=setInterval(()=>{ if(db&&!document.hidden){ db.refreshAll(); carregaSocios(); } },30000);
-  carregaSocios(); render();
+  carregaSocios(); render(); recebeCompartilhado();
 }
+/* foto/PDF encaminhado pelo "Compartilhar" do celular (WhatsApp, galeria): o sw.js guarda o arquivo e abre ?partilhado=1 */
+async function recebeCompartilhado(){ if(!('caches' in window)) return;
+  try{ const c=await caches.open('partilha'), r=await c.match('./partilha-arquivo'); if(location.search.includes('partilhado')) history.replaceState(null,'',location.pathname); if(!r) return;
+    if(!sb||!FID) return toast('Entre na sua conta para ler a nota.'); if(!navigator.onLine) return toast('Sem internet: a nota compartilhada fica guardada e é lida quando abrir o app com internet.');
+    await c.delete('./partilha-arquivo'); const bl=await r.blob(), nome=decodeURIComponent(r.headers.get('x-nome')||'nota');
+    const f=new File([bl],nome,{type:bl.type||r.headers.get('content-type')||'image/jpeg'}); openForm('desembolso'); const fm=$('#frm'); if(!fm||!$('#frm #notaArq')) return;
+    await leFotoNota(fm,{files:[f],dataset:{modo:'ler'}}); }catch(e){ toast('Não consegui abrir o arquivo compartilhado.'); } }
 /* aceita convites, cria a fazenda de quem não tem e escolhe qual abrir; sem a função no banco, segue no modo antigo (FID=null) */
 const lsRaw=(k,v)=>{ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } };
 async function escolheFazenda(){
