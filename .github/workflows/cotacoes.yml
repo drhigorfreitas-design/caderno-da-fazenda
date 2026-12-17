@@ -29,7 +29,8 @@ jobs:
           git config user.email "cotacoes-bot@users.noreply.github.com"
           git add cotacoes.json
           git diff --cached --quiet || (git commit -m "Atualiza cotações" && git push)
+      # falha passageira de uma fonte não para a rodada (vira só um alerta amarelo); aqui só chega cotação velha demais
       - name: Avisar se algo falhou
         if: steps.busca.outcome == 'failure'
         run: |
-          echo "Alguma cotação não pôde ser lida. Veja o passo Buscar cotações." && exit 1
+          echo "Alguma cotação está parada há mais dias úteis do que o normal. Veja o passo Buscar cotações." && exit 1

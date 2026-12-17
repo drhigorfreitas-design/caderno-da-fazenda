@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Atualiza cotacoes.json com boi gordo e milho (B3), Selic e dólar (Banco Central) e reposição de macho e fêmea Nelore em MT (Scot).
-Fonte: páginas públicas do Notícias Agrícolas. Se uma parte falhar, mantém o valor antigo dela."""
-import json, re, sys, os, urllib.request
+Fontes: B3 (boi e milho), Banco Central (Selic e dólar) e Scot Consultoria (reposição). Se uma parte falhar, mantém o valor antigo dela."""
+import json, re, sys, os, time, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 
@@ -41,13 +41,25 @@ class Tabelas(HTMLParser):
         self.texto.append(d)
         if self._c is not None: self._c.append(d)
 
+TENTATIVAS = 3          # cada fonte é tentada até 3 vezes antes de desistir
+ESPERA = (10, 30)       # segundos de espera antes da 2ª e da 3ª tentativa
+
 def baixar(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"})
-    try:
-        with urllib.request.urlopen(req, timeout=40) as r:
-            return r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        raise ValueError(f"HTTP {e.code} em {url.split('/')[-1]} (servidor {e.headers.get('server')})")
+    """Baixa a página; se a fonte falhar por um momento (fora do ar, lenta, 403, 5xx), espera e tenta de novo."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9",
+                                               "Cache-Control": "no-cache", "Pragma": "no-cache"})  # evita o "304 não mudou" do Banco Central
+    erro = None
+    for i in range(TENTATIVAS):
+        if i: time.sleep(ESPERA[i - 1])
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            erro = ValueError(f"HTTP {e.code} em {url.split('/')[-1] or url.split('/')[-2]} (servidor {e.headers.get('server')})")
+            if e.code == 404: break  # endereço errado: não adianta tentar de novo
+        except Exception as e:
+            erro = e
+    raise erro
 
 def num(s):
     s = re.sub(r"[^\d,.\-]", "", s or "")
@@ -132,10 +144,15 @@ SCOT = "https://www.scotconsultoria.com.br/cotacoes/reposicao/"
 SCOT_POS = {"magro": 0, "garrote": 1, "bezerro": 2, "desmama": 3, "f_vaca": 0, "f_novilha": 1, "f_bezerra": 2, "f_desmama": 3}
 _scot = {}
 def scot_texto():
-    if "t" not in _scot:
+    # baixa a página uma vez só; se falhar (já depois das novas tentativas), as 8 categorias usam o mesmo erro
+    if "t" not in _scot and "erro" not in _scot:
         import html as H
-        h = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", baixar(SCOT))
-        _scot["t"] = " ".join(H.unescape(re.sub(r"<[^>]+>", " ", h)).split())
+        try:
+            h = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", baixar(SCOT))
+            _scot["t"] = " ".join(H.unescape(re.sub(r"<[^>]+>", " ", h)).split())
+        except Exception as e:
+            _scot["erro"] = e
+    if "erro" in _scot: raise _scot["erro"]
     return _scot["t"]
 
 def reposicao(chave):
@@ -197,6 +214,24 @@ def trocas(atual):
     desm = next(x for x in rep if x[0] == "Desmama"); magro = next(x for x in rep if x[0] == "Boi magro")
     return [round(spot / milho, 3), round(BOI_ARROBAS * spot / desm[4], 3), round(BOI_ARROBAS * spot / magro[4], 3), round((desm[4] / desm[3] / spot - 1) * 100, 2)]
 
+# Limite de dias úteis (seg–sex) desde a data da cotação, o mesmo que o app usa para avisar em vermelho no Início.
+def uteis_desde(d, hoje):
+    try: x = datetime.strptime(d, "%Y-%m-%d").date()
+    except Exception: return 99
+    n = 0
+    while x < hoje:
+        x += timedelta(days=1)
+        if x.weekday() < 5: n += 1
+    return n
+
+def cotacoes_velhas(j):
+    hoje = datetime.now(timezone(timedelta(hours=-3))).date()
+    mx = lambda a: max((x[5] for x in (a or []) if len(x) > 5 and x[5]), default="")
+    L = [("Boi gordo B3", (j.get("boi") or {}).get("data"), 2), ("Milho B3", (j.get("milho") or {}).get("data"), 2),
+         ("Reposição (bezerro, boi magro)", mx((j.get("reposicao") or {}).get("v")), 3),
+         ("Reposição de fêmeas", mx((j.get("reposicao_femea") or {}).get("v")), 3), ("Dólar", (j.get("dolar") or {}).get("data"), 2)]
+    return [(n, d) for n, d, lim in L if not d or uteis_desde(d, hoje) > lim]
+
 def main():
     try: atual = json.load(open(SAIDA, encoding="utf-8"))
     except Exception: atual = {}
@@ -221,8 +256,12 @@ def main():
     if erros: atual["erros"] = {"em": atual["atualizado"], "lista": [str(e)[:200] for e in erros]}
     else: atual.pop("erros", None)
     json.dump(atual, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    for e in erros: print("ERRO", e, file=sys.stderr)
-    print("ok" if not erros else f"{len(erros)} erro(s)")
-    sys.exit(1 if erros else 0)
+    # uma fonte que caiu por um momento só gera um alerta amarelo no GitHub (sem e-mail): o valor anterior dela fica no arquivo.
+    # A rodada só é marcada como falha (e o GitHub manda e-mail) quando alguma cotação fica velha demais, como o app avisa.
+    for e in erros: print(f"::warning::{e}")
+    velhas = cotacoes_velhas(atual)
+    for n, d in velhas: print(f"::error::{n} parada desde {d or 'sem data'}")
+    print("ok" if not erros else f"{len(erros)} erro(s) passageiro(s)", "| cotações velhas: " + ", ".join(n for n, _ in velhas) if velhas else "")
+    sys.exit(1 if velhas else 0)
 
 if __name__ == "__main__": main()
