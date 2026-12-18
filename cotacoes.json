@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-18T01:32:29Z",
+ "atualizado": "2026-12-18T02:32:00Z",
  "boi": {
   "data": "2026-12-17",
   "spot": 393.5,
@@ -384,19 +384,6 @@
    1.928,
    1.261,
    43.65
-  ]
- },
- "erros": {
-  "em": "2026-12-18T01:32:29Z",
-  "lista": [
-   "desmama: <urlopen error timed out>",
-   "bezerro: <urlopen error timed out>",
-   "garrote: <urlopen error timed out>",
-   "magro: <urlopen error timed out>",
-   "f_desmama: <urlopen error timed out>",
-   "f_bezerra: <urlopen error timed out>",
-   "f_novilha: <urlopen error timed out>",
-   "f_vaca: <urlopen error timed out>"
   ]
  }
 }
