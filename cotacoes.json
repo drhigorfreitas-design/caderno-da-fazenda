@@ -1,54 +1,54 @@
 {
- "atualizado": "2026-12-17T18:11:05Z",
+ "atualizado": "2026-12-18T01:32:29Z",
  "boi": {
-  "data": "2026-12-16",
+  "data": "2026-12-17",
   "spot": 393.5,
   "v": [
    [
     "Jan/27",
-    404.1,
-    0.74
+    404.5,
+    0.1
    ],
    [
     "Fev/27",
-    406.75,
-    0.57
+    407.15,
+    0.1
    ],
    [
     "Mar/27",
-    407.25,
-    0.65
+    407.6,
+    0.09
    ],
    [
     "Abr/27",
-    403.5,
-    0.35
+    404.25,
+    0.19
    ]
   ],
   "fonte": "B3"
  },
  "milho": {
-  "data": "2026-12-16",
+  "data": "2026-12-17",
   "v": [
    [
     "Jan/27",
-    67.19,
-    -0.56
+    67.16,
+    -0.04
    ],
    [
     "Mar/27",
-    71.38,
-    -1.23
+    71.21,
+    -0.24
    ],
    [
     "Mai/27",
-    70.3,
-    -1.72
+    70.26,
+    -0.06
    ],
    [
     "Jul/27",
-    70.6,
-    -1.89
+    70.78,
+    0.25
    ]
   ],
   "fonte": "B3"
@@ -380,10 +380,23 @@
    43.65
   ],
   "2026-12-17": [
-   5.857,
+   5.859,
    1.928,
    1.261,
    43.65
+  ]
+ },
+ "erros": {
+  "em": "2026-12-18T01:32:29Z",
+  "lista": [
+   "desmama: <urlopen error timed out>",
+   "bezerro: <urlopen error timed out>",
+   "garrote: <urlopen error timed out>",
+   "magro: <urlopen error timed out>",
+   "f_desmama: <urlopen error timed out>",
+   "f_bezerra: <urlopen error timed out>",
+   "f_novilha: <urlopen error timed out>",
+   "f_vaca: <urlopen error timed out>"
   ]
  }
 }
