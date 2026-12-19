@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-19T07:47:39Z",
+ "atualizado": "2026-12-19T15:36:59Z",
  "boi": {
   "data": "2026-12-18",
   "spot": 394.75,
@@ -396,6 +396,13 @@
    1.915,
    1.267,
    44.57
+  ]
+ },
+ "erros": {
+  "em": "2026-12-19T15:36:59Z",
+  "lista": [
+   "boi: HTTP 520 em BGI (servidor cloudflare)",
+   "milho: HTTP 520 em CCM (servidor cloudflare)"
   ]
  }
 }
