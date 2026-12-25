@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-25T03:15:50Z",
+ "atualizado": "2026-12-25T08:55:00Z",
  "boi": {
   "data": "2026-12-24",
   "spot": 394.75,
@@ -420,12 +420,6 @@
    1.838,
    1.299,
    50.67
-  ]
- },
- "erros": {
-  "em": "2026-12-25T03:15:50Z",
-  "lista": [
-   "dolar: HTTP 304 em 2?formato=json (servidor None)"
   ]
  }
 }
