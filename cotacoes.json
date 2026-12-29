@@ -1,5 +1,5 @@
 {
- "atualizado": "2026-12-29T09:26:05Z",
+ "atualizado": "2026-12-29T15:12:25Z",
  "boi": {
   "data": "2026-12-28",
   "spot": 396.0,
@@ -432,12 +432,6 @@
    1.844,
    1.303,
    50.19
-  ]
- },
- "erros": {
-  "em": "2026-12-29T09:26:05Z",
-  "lista": [
-   "selic: HTTP 304 em 1?formato=json (servidor None)"
   ]
  }
 }
