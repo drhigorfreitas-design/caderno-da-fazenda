@@ -2745,7 +2745,9 @@ async function carregaCot(){
 }
 /* cotação parada: dias úteis (seg–sex) desde a data da cotação; acima do limite o Início avisa em vermelho (o robô avisa no Telegram) */
 let COT_ATR=[];
-const uteisDesde=d=>{ let n=0; for(let x=addD(d,1); x<=today(); x=addD(x,1)){ const w=new Date(x+'T12:00:00').getDay(); if(w&&w<6) n++; } return n; };
+/* feriados nacionais de data fixa, mais 24 e 31/12 (sem pregão na B3 e sem cotação da Scot): não contam como dia parado */
+const FERIADOS=['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-24','12-25','12-31'];
+const uteisDesde=d=>{ let n=0; for(let x=addD(d,1); x<=today(); x=addD(x,1)){ const w=new Date(x+'T12:00:00').getDay(); if(w&&w<6&&!FERIADOS.includes(x.slice(5))) n++; } return n; };
 function cotAtraso(j){ const mx=a=>(a||[]).reduce((m,x)=>x[5]>m?x[5]:m,'');
   const L=[['Boi gordo B3',j.boi&&j.boi.data,2],['Milho B3',j.milho&&j.milho.data,2],['Reposição (bezerro, boi magro)',mx(j.reposicao&&j.reposicao.v),3],['Reposição de fêmeas',mx(j.reposicao_femea&&j.reposicao_femea.v),3],['Dólar',j.dolar&&j.dolar.data,2]];
   return L.filter(([,d,lim])=>!d||uteisDesde(d)>lim).map(([n,d])=>({n,d:d||''})); }

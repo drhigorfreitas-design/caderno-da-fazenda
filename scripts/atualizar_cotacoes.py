@@ -214,14 +214,16 @@ def trocas(atual):
     desm = next(x for x in rep if x[0] == "Desmama"); magro = next(x for x in rep if x[0] == "Boi magro")
     return [round(spot / milho, 3), round(BOI_ARROBAS * spot / desm[4], 3), round(BOI_ARROBAS * spot / magro[4], 3), round((desm[4] / desm[3] / spot - 1) * 100, 2)]
 
-# Limite de dias úteis (seg–sex) desde a data da cotação, o mesmo que o app usa para avisar em vermelho no Início.
+# Limite de dias úteis (seg–sex, fora feriados) desde a data da cotação, o mesmo que o app usa para avisar em vermelho no Início.
+# Feriados nacionais de data fixa, mais 24 e 31/12 (sem pregão na B3 e sem cotação da Scot): não contam como dia parado.
+FERIADOS = {"01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-24", "12-25", "12-31"}
 def uteis_desde(d, hoje):
     try: x = datetime.strptime(d, "%Y-%m-%d").date()
     except Exception: return 99
     n = 0
     while x < hoje:
         x += timedelta(days=1)
-        if x.weekday() < 5: n += 1
+        if x.weekday() < 5 and x.strftime("%m-%d") not in FERIADOS: n += 1
     return n
 
 def cotacoes_velhas(j):
