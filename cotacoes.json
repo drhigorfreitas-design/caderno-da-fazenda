@@ -1,8 +1,8 @@
 {
- "atualizado": "2026-12-31T02:40:37Z",
+ "atualizado": "2026-12-31T03:48:21Z",
  "boi": {
   "data": "2026-12-30",
-  "spot": 397.15,
+  "spot": 412.65,
   "v": [
    [
     "Jan/27",
@@ -128,7 +128,7 @@
   ]
  },
  "selic": {
-  "data": "2026-12-30",
+  "data": "2026-12-31",
   "meta": 13.75,
   "mensal": {
    "2023-12": 0.89,
@@ -438,6 +438,25 @@
    1.849,
    1.307,
    49.76
+  ],
+  "2026-12-31": [
+   6.086,
+   1.921,
+   1.358,
+   44.13
+  ]
+ },
+ "erros": {
+  "em": "2026-12-31T03:48:21Z",
+  "lista": [
+   "desmama: <urlopen error timed out>",
+   "bezerro: <urlopen error timed out>",
+   "garrote: <urlopen error timed out>",
+   "magro: <urlopen error timed out>",
+   "f_desmama: <urlopen error timed out>",
+   "f_bezerra: <urlopen error timed out>",
+   "f_novilha: <urlopen error timed out>",
+   "f_vaca: <urlopen error timed out>"
   ]
  }
 }
